@@ -280,6 +280,20 @@ RSpec.describe Tag, type: :model do
       expect(two.player_data[:strokes].size).to eq(2)
     end
 
+    it 'preserves every drawing section in legacy EyeWriter captures' do
+      tag = tag_with_gml(<<~GML)
+        <drawing><stroke><pt><x>0</x><y>0</y><time>0</time></pt></stroke></drawing>
+        <drawing/>
+        <drawing><stroke><pt><x>1</x><y>1</y><time>2</time></pt></stroke></drawing>
+      GML
+      points = [[[0.0, 0.0, 0.0]], [[1.0, 1.0, 2.0]]]
+
+      expect(tag.player_data[:strokes].pluck(:points)).to eq(points)
+      expect(tag.preview_data[:strokes].pluck(:points)).to eq(points)
+      expect(tag.readout).to eq('2 strokes  //  2 pts  //  02.00s')
+      expect(tag.stage_ratio).to eq(1.0)
+    end
+
     it 'drops points with unreadable coordinates' do
       tag = tag_with_gml(<<~GML)
         <drawing><stroke>
@@ -301,11 +315,12 @@ RSpec.describe Tag, type: :model do
       expect(described_class.curated('nyc').to_a).to eq([second, first])
     end
 
-    it 'includes the TEMPT1 archive account, not unrelated EyeWriter or keyword uploads' do
+    it 'includes original TEMPT1 captures without relying on upload keywords or app names' do
       artist = FactoryBot.create(:user, login: 'tempt1')
       drawing = FactoryBot.create(:tag, user: artist)
+      legacy = FactoryBot.create(:tag, user: nil, remote_image: 'temptTag-2009_8_23_13_21_12.gml')
       FactoryBot.create(:tag, application: 'EyeWriter', author: 'Tempt1', gml_keywords: 'tempt')
-      expect(described_class.curated('tempt1')).to contain_exactly(drawing)
+      expect(described_class.curated('tempt1')).to contain_exactly(drawing, legacy)
     end
   end
 

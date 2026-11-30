@@ -200,3 +200,9 @@ To change the numbers, edit the `rate_limit` calls in
 `app/controllers/tags_controller.rb`. They were set without traffic data, so the
 alert mail is the feedback loop: if a legitimate client keeps tripping, raise them.
 
+Exception emails are separate from rate-limit alerts. The same failure sends
+mail on its first and tenth occurrence in a fixed hour. Continued failures
+start another window on the next occurrence after that hour. Counts are per
+app process and reset on restart or cache eviction; server errors still log
+normally. See `ExceptionNotificationThrottle`.
+

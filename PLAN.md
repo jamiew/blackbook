@@ -51,6 +51,12 @@ app cards, in the recorder.
   supports native page transitions, unless reduced motion is preferred.
 - Tag details sit to the right of the player above 1080px and stack below it
   on smaller screens.
+- Player height follows the viewport, short windows scroll instead of pinning
+  controls offscreen, and navigation and readouts wrap on narrow screens.
+- Legacy EyeWriter files replay every drawing section instead of raising 500s.
+  The Tempt1 set includes original captures whose account ownership is missing.
+- Repeated exceptions email on the first and tenth occurrence per hour, per
+  app process, instead of on every failing request.
 
 ## Next
 

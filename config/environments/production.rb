@@ -1,3 +1,5 @@
+require_relative '../../lib/exception_notification_throttle'
+
 Rails.application.configure do
   config.active_storage.service = :production
   # Settings specified here will take precedence over those in config/application.rb.
@@ -110,9 +112,12 @@ Rails.application.configure do
   # Silence ActiveRecord logging in production (this isn't default?!)
   config.active_record.logger = nil
 
-  # exception_notification
+  # The gem's grouping expiry slides on every error, so it cannot provide
+  # reminders during a continuous failure. Send occurrences 1 and 10 per fixed
+  # hour instead; the first recurrence after expiry starts the next hour.
   config.middleware.use ExceptionNotification::Rack,
     ignore_exceptions: ['ActionController::BadRequest'] + ExceptionNotifier.ignored_exceptions,
+    ignore_if: ExceptionNotificationThrottle.new,
     email: {
       email_prefix: "[blackbook-prod] ",
       # The SES-verified sender, same as every other mailer. Hardcoding

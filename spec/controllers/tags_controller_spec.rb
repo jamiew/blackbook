@@ -167,6 +167,25 @@ describe TagsController do
       expect(response.body).to match(/Tag ##{@tag.id}/)
     end
 
+    it 'serves every EyeWriter drawing in the page, player and thumbnail payloads' do
+      gml = <<~GML
+        <GML><tag>
+          <drawing><stroke><pt><x>0</x><y>0</y><time>0</time></pt></stroke></drawing>
+          <drawing><stroke><pt><x>1</x><y>1</y><time>2</time></pt></stroke></drawing>
+        </tag></GML>
+      GML
+      allow_any_instance_of(GmlObject).to receive(:data).and_return(gml)
+
+      get :show, params: { id: @tag.id }
+      expect(response).to be_successful
+      expect(response.body).to include('2 strokes  //  2 pts  //  02.00s')
+      %w[player preview].each do |mode|
+        get :show, params: { id: @tag.id, format: 'json', mode => '1' }
+        expect(response).to be_successful
+        expect(response.parsed_body['strokes'].pluck('points')).to eq([[[0.0, 0.0, 0.0]], [[1.0, 1.0, 2.0]]])
+      end
+    end
+
     it "shows the final image outside the playback stage without requiring JavaScript" do
       @tag.image.attach(io: StringIO.new('x'), filename: 'still.png', content_type: 'image/png')
       get :show, params: { id: @tag.to_param }

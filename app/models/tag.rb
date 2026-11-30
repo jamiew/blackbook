@@ -63,7 +63,7 @@ class Tag < ApplicationRecord
   SETS = { 'featured' => 'Featured', 'tempt1' => 'Tempt1', 'nyc' => 'NYC', 'latest' => 'Latest' }.freeze
   SET_DESCRIPTIONS = {
     'featured' => 'Hand-picked graffiti from the GML archive. Replay each drawing or download its original motion data.',
-    'tempt1' => 'Drawings from TEMPT1’s archive account, including recovered EyeWriter work. Replay the tags and download their GML files.',
+    'tempt1' => 'Drawings from TEMPT1’s EyeWriter archive. Replay the tags and download their original GML files.',
     'nyc' => 'Selected tags by New York writers KATSU, Jesus Saves and SEEN, captured with Graffiti Analysis. Replay and download the original GML.',
     'latest' => 'The latest uploads to the GML archive, newest first. Browse every page, replay the drawings and download their motion data.'
   }.freeze
@@ -75,7 +75,9 @@ class Tag < ApplicationRecord
     when 'nyc'
       in_order_of(:id, NYC)
     when 'tempt1'
-      where(user_id: User.where(login: 'tempt1').select(:id)).order(created_at: :desc, id: :desc)
+      # The original EyeWriter archive predates account ownership.
+      where(user_id: User.where(login: 'tempt1').select(:id))
+        .or(where.not(remote_image: [nil, ''])).order(created_at: :desc, id: :desc)
     else
       order(created_at: :desc, id: :desc)
     end
@@ -248,7 +250,8 @@ class Tag < ApplicationRecord
     env     = gml_hash.dig('gml', 'tag', 'environment') || gml_hash.dig('GML', 'tag', 'environment') || {}
     up      = env['up']
 
-    strokes = Array.wrap(drawing['stroke']).filter_map do |stroke|
+    # EyeWriter stores several drawing sections in one capture.
+    strokes = Array.wrap(drawing).compact.flat_map { |layer| Array.wrap(layer['stroke']) }.filter_map do |stroke|
       next if stroke.blank?
 
       points = Array.wrap(stroke['pt']).filter_map do |pt|
