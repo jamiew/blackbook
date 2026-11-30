@@ -54,9 +54,8 @@ class Tag < ApplicationRecord
   scope :claimed, -> { where('gml_uniquekey IS NOT NULL AND user_id IS NOT NULL') }
   scope :unclaimed, -> { where('gml_uniquekey IS NOT NULL AND user_id IS NULL') }
 
-  # The front page leads with these, in this order: canvasplayer's picks.
-  # Katsu, Jesus Saves, Seen, Hell, hello world, 404. Stale by design.
-  FEATURED = [161, 158, 1399, 818, 147, 842].freeze
+  # Fixed picks across original captures, EyeWriter and DustTag.
+  FEATURED = [161, 158, 1399, 60, 155, 1336, 818, 147, 842].freeze
 
   # Explicit selections stay independent of inconsistent upload metadata.
   NYC = [161, 158, 1399].freeze # KATSU, Jesus Saves, SEEN.

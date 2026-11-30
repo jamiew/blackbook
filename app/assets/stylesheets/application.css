@@ -788,6 +788,10 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 .browse__player { position: sticky; top: 16px; }
 .browse__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .browse .tag-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 204px), 1fr)); }
+/* Two 1px gutters leave room for three readable tiles on the home wall. */
+.page--quiet .browse .tag-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(204px, calc((100% - 2px) / 3))), 1fr));
+}
 
 /* The cell whose tag is playing. */
 .tag-card[aria-current] { outline: 1px solid var(--accent); outline-offset: -1px; }

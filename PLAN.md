@@ -46,6 +46,8 @@ app cards, in the recorder.
   tiles have a 20% larger minimum width.
 - Featured, Latest and All Data are the primary navigation on the left.
   Named collections sit separately on the right and wrap below on mobile.
+- The homepage wall tops out at three columns. Featured adds TEMPT1, She and
+  ARKIN captures to the original six picks.
 
 - The large player shows the final image below playback, on browse and tag
   pages. Switching tags replaces the image or hides it when none is attached.
