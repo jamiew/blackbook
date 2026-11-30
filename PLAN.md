@@ -55,6 +55,7 @@ app cards, in the recorder.
   controls offscreen, and navigation and readouts wrap on narrow screens.
 - Legacy EyeWriter files replay every drawing section instead of raising 500s.
   The Tempt1 set includes original captures whose account ownership is missing.
+- Unsupported front-page formats return 406 instead of raising a 500.
 - Repeated exceptions email on the first and tenth occurrence per hour, per
   app process, instead of on every failing request.
 

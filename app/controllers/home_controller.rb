@@ -1,5 +1,7 @@
 class HomeController < ApplicationController
   def index
+    return head :not_acceptable unless request.format.html?
+
     @set = params[:set].presence_in(Tag::SETS.keys) || 'featured'
     @page = pagination_params.first
     @tags = Tag.curated(@set).with_attached_image.includes(:user).paginate(page: @page, per_page: 30)
