@@ -1,6 +1,6 @@
 class HomeController < ApplicationController
   def index
-    return head :not_acceptable unless request.format.html?
+    return head :not_acceptable if request.format.symbol && !request.format.html?
 
     @set = params[:set].presence_in(Tag::SETS.keys) || 'featured'
     @page = pagination_params.first

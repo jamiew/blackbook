@@ -19,6 +19,13 @@ describe HomeController do
     expect(response).to have_http_status(:not_acceptable)
   end
 
+  it "serves wildcard Accept requests as HTML" do
+    request.accept = "*/*"
+    get :index
+
+    expect(response).to be_successful
+  end
+
   describe "the front page" do
     it "shows only the featured tags in their selected order and plays the first" do
       older = FactoryBot.create(:tag)
