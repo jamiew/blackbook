@@ -1,15 +1,9 @@
 /*
- * gml-player.js -- Graffiti Markup Language playback on a 2D canvas.
+ * gml-player.js: Graffiti Markup Language playback on a 2D canvas.
  *
- * paint() draws one frame of a prepared tag on any 2D context: a <canvas>,
- * an OffscreenCanvas, or a canvas in Node. GmlPlayer wraps it around a
- * <canvas> element with a clock, resize handling and a small event API.
+ * paint() draws a prepared tag on a canvas, OffscreenCanvas or Node 2D context.
+ * GmlPlayer adds a clock, resizing and events to a <canvas>.
  * No dependencies.
- *
- * Replaces the 2009 Processing.js sketch, which advanced one point per frame,
- * measured speed on the x axis alone, rotated by 80 radians, and cropped
- * anything taller than its fixed 800x580 canvas. All four are in the sketch
- * it replaced, at bd51860^:index.html.
  *
  * Public domain, Jamie Wilkinson & Free Art & Technology (F.A.T.) Lab.
  * No rights reserved.
@@ -17,28 +11,50 @@
 
 import { DEFAULTS as PREPARE, prepare, progress, noise, clamp, lerp } from './gml.js';
 
+export { parse, prepare } from './gml.js';
+
 // Diagnostic overlays, each independently switchable.
 export const LAYERS = ['ink', 'drips', 'vectors', 'points', 'bounds', 'graph'];
 
-// How the ink itself is drawn. One at a time.
-export const MODES = ['marker', 'chisel', 'hairline', 'skeleton'];
+// Ink modes. Select one at a time.
+export const MODES = ['marker', 'chisel', 'outline', 'dyna', 'hairline', 'skeleton'];
 
-// Combinable treatments applied on top of whichever mode is active.
-export const EFFECTS = ['ghost', 'bleed', 'jitter', 'fade'];
+// Effects combine with any ink mode.
+export const EFFECTS = ['ghost', 'smooth', 'bleed', 'jitter', 'fade'];
+
+// Control help stays with the renderer that defines each option.
+export const ABOUT = {
+  marker: 'A ribbon through the samples, wider where the hand slowed.',
+  chisel: 'A fixed-angle flat nib. Direction sets width, not speed.',
+  outline: 'The silhouette, as a writer blocks out a piece.',
+  dyna: "A brush with mass towed on a spring. Haeberli's DynaDraw, 1989.",
+  hairline: 'The centerline at a fixed thickness.',
+  skeleton: 'A centerline diagram with sample ticks.',
+
+  ghost: 'A faint preview of the whole tag underneath.',
+  smooth: 'Curve marker and outline through samples instead of joining them with straight lines.',
+  bleed: 'Ink spreads outward to soften the edge.',
+  jitter: 'Noise nudges samples the same way on every repaint.',
+  fade: 'Old ink dims into a tail behind the drawing head.',
+
+  ink: 'The strokes.',
+  drips: 'Ink runs from the heaviest parts of the line.',
+  vectors: 'An arrow per sample for direction and speed.',
+  points: 'Captured samples with numbered strokes.',
+  bounds: 'The capture screen, grid and tag bounds.',
+  graph: 'Speed across the tag, with a playhead.'
+};
 
 export const DEFAULTS = {
   ...PREPARE,
 
-  // How far a run narrows from where it leaves the pool to the head, and how
-  // much more it thins as it stretches. A run that tapers to nothing leaves
-  // its head looking like a pin, so the neck keeps some width.
+  // Narrowing from pool to head, then as the run stretches.
+  // Keep some neck width so the head does not look like a pin.
   dripTaper: 0.55,
   dripStretch: 0.3,
-  // The head is a little fatter than the neck it hangs from, not a bead
-  // dropped at the tip.
+  // A head wider than its neck, not a separate bead.
   dripHead: 1.45,
-  // How far a run may wander sideways, as a fraction of how far it has
-  // fallen. Gravity is down, so this can lean a run but never steer it.
+  // Sideways drift as a fraction of the fall. Runs must still fall downward.
   dripDrift: 0.12,
 
   hairline: 1.5,
@@ -50,8 +66,19 @@ export const DEFAULTS = {
   // A flat nib held at a fixed angle. Width comes from direction, not speed.
   nib: 0.05,
   nibAngle: -Math.PI / 4,
-  // Points inserted per captured segment in marker mode.
+  // Subdivisions per captured segment when the smooth effect is enabled.
   smoothSteps: 4,
+
+  /*
+   * A spring pulls a brush with mass along the captured path.
+   * Draw the brush's path, not the hand's. It lags and coasts through corners.
+   * Based on Paul Haeberli's DynaDraw, 1989.
+   */
+  dynaMass: 1,
+  dynaSpring: 0.42,
+  dynaDrag: 0.55,
+  // How hard the brush's own speed thins the line. DynaDraw called it ductus.
+  dynaDuctus: 1.7,
 
   // Breathing room around the drawing, as a fraction of the frame.
   pad: 0.08,
@@ -66,8 +93,7 @@ export const DEFAULTS = {
 
 const TAU = Math.PI * 2;
 
-// Ink soaking outwards, as widening passes under the stroke, so the edge
-// falls off instead of stopping dead. [width multiplier, alpha].
+// Widening passes under the stroke soften its edge. [width multiplier, alpha].
 const BLEED = [[3.2, 0.13], [2.2, 0.18], [1.5, 0.26]];
 
 const DRIP_STEPS = 7;
@@ -75,9 +101,8 @@ const DRIP_STEPS = 7;
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 
 /*
- * How far jitter moves a sample, and where it moves it to. A run hangs off
- * the sample it started from, so both have to read the same offset or the
- * run comes away from its stroke.
+ * Jitter offsets must match between a run and its source sample,
+ * or the run detaches from the stroke.
  */
 function jitterAmount(s) {
   return s.effects.jitter ? s.opts.jitter * s.view.unit * 0.012 : 0;
@@ -92,13 +117,11 @@ function jitterAt(amount, si, i) {
 }
 
 /*
- * Where the drawing lands in a w by h frame. Fits the tag's own bounds, not
- * the full 0..1 capture space, so a tag that used one corner still fills the
- * frame.
+ * Fit the tag's bounds to a w by h frame, not the full 0..1 capture space.
+ * This lets a tag drawn in one corner fill the frame.
  *
- * One scale for both axes. The capture apps normalized x and y against the
- * same edge, so a unit across already matches a unit down. Reapplying the
- * screen's 3:2 ratio on top squashed every landscape capture.
+ * Both axes share a normalization edge, so use one scale.
+ * Reapplying the screen's 3:2 ratio squashed landscape captures.
  */
 export function fit(bounds, w, h, pad = DEFAULTS.pad) {
   const bw = bounds.x1 - bounds.x0;
@@ -120,10 +143,9 @@ export function fit(bounds, w, h, pad = DEFAULTS.pad) {
 /* --- ink --------------------------------------------------------------- */
 
 /*
- * Screen-space [x, y, width] triples for a slice of a stroke; `to` is
- * exclusive. The leading edge is interpolated between samples, so the line
- * grows smoothly instead of a sample at a time. `spread` widens the whole
- * slice, for the bleed passes.
+ * Screen-space [x, y, width] triples for a stroke slice. `to` is exclusive.
+ * Interpolate the leading edge for smooth playback between samples.
+ * `spread` widens the slice for bleed passes.
  */
 function path(s, stroke, si, from, to, partial, spread) {
   const { view } = s;
@@ -178,8 +200,69 @@ function smooth(path, steps) {
   return out;
 }
 
+function catmullTangent(a, b, c, d, t) {
+  return 0.5 * ((c - a) + 2 * (2 * a - 5 * b + 4 * c - d) * t +
+    3 * (3 * b - a - 3 * c + d) * t * t);
+}
+
+function ribbonPoint(x, y, width, dx, dy) {
+  const length = Math.hypot(dx, dy);
+  const r = width / 2;
+  return [x, y, width, length ? -dy / length * r : 0, length ? dx / length * r : r];
+}
+
+/*
+ * Tag 100 has only five corners per stroke. Smoothing its growing prefix
+ * treated the moving tip as a new control point, bending ink already down.
+ * Read the recorded neighbors instead, then reveal a fixed curve up to
+ * the playhead. Normals also use those neighbors, not the moving endpoint.
+ * The same rule keeps straight ribbon joins still while the next side grows.
+ */
+function ribbonPath(s, stroke, si, from, to, partial, spread) {
+  const start = Math.max(0, from - 1);
+  const controls = path(s, stroke, si, start, Math.min(stroke.points.length, to + 2), 0, spread);
+  if (from >= to) return [];
+  const first = controls[from - start];
+  first.push(...normal(controls, from - start));
+  const out = [first];
+  const curved = s.effects.smooth && stroke.points.length > 2;
+  const steps = curved ? Math.max(1, Math.floor(s.opts.smoothSteps)) : 1;
+  const end = to < stroke.points.length && partial > 0 ? to : to - 1;
+
+  for (let i = from; i < end; i++) {
+    const a = controls[Math.max(0, i - start - 1)];
+    const b = controls[i - start];
+    const c = controls[i - start + 1];
+    const d = controls[Math.min(controls.length - 1, i - start + 2)];
+    const stop = i === to - 1 ? partial : 1;
+    for (let k = 1; k <= steps; k++) {
+      const t = Math.min(k / steps, stop);
+      if (curved) {
+        out.push(ribbonPoint(
+          catmull(a[0], b[0], c[0], d[0], t),
+          catmull(a[1], b[1], c[1], d[1], t),
+          lerp(b[2], c[2], t),
+          catmullTangent(a[0], b[0], c[0], d[0], t),
+          catmullTangent(a[1], b[1], c[1], d[1], t)
+        ));
+      } else if (t === 1) {
+        c.push(...normal(controls, i - start + 1));
+        out.push(c);
+      } else {
+        out.push(ribbonPoint(lerp(b[0], c[0], t), lerp(b[1], c[1], t),
+          lerp(b[2], c[2], t), c[0] - b[0], c[1] - b[1]));
+      }
+      if (t === stop) break;
+    }
+  }
+  return out;
+}
+
 // The normal at sample i, scaled to half the width there.
 function normal(path, i) {
+  if (path[i].length > 3) return [path[i][3], path[i][4]];
+  // A stationary nib has no tangent; use a vertical width tick.
+  if (path.length === 1) return [0, path[0][2] / 2];
   const prev = path[Math.max(i - 1, 0)];
   const next = path[Math.min(i + 1, path.length - 1)];
   const tx = next[0] - prev[0];
@@ -190,17 +273,16 @@ function normal(path, i) {
 }
 
 /*
- * Fill a stroke as a ribbon: walk the centerline offset by half the width
- * along the normal, then back down the other side. That taper is not
- * possible with a per-segment lineWidth.
+ * Trace both sides of the centerline, offset by half the width.
+ * Per-segment lineWidth cannot produce this taper.
  */
-function ribbon(ctx, path) {
+function ribbon(ctx, path, outline) {
   if (!path.length) return;
 
   if (path.length === 1) {
     ctx.beginPath();
     ctx.arc(path[0][0], path[0][1], path[0][2] / 2, 0, TAU);
-    ctx.fill();
+    if (outline) ctx.stroke(); else ctx.fill();
     return;
   }
 
@@ -217,11 +299,16 @@ function ribbon(ctx, path) {
   for (let i = 1; i < left.length; i++) ctx.lineTo(left[i][0], left[i][1]);
   for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
   ctx.closePath();
+
+  // Outline needs no cap discs: they would ring each stroke end with a circle.
+  if (outline) {
+    ctx.stroke();
+    return;
+  }
   ctx.fill();
 
-  // Caps as discs, not arcs spliced into the outline. An arc picks its
-  // sweep from the sign of the angle difference, and at a stroke's end that
-  // is as likely to go the long way round, notching every stroke.
+  // Use discs for caps. Spliced arcs can sweep the long way around at a
+  // stroke's end, leaving notches.
   [path[0], path[path.length - 1]].forEach(end => {
     ctx.beginPath();
     ctx.arc(end[0], end[1], end[2] / 2, 0, TAU);
@@ -230,20 +317,24 @@ function ribbon(ctx, path) {
 }
 
 function polyline(ctx, path, width) {
-  if (path.length < 2) return;
+  if (!path.length) return;
   ctx.lineWidth = width;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.beginPath();
+  if (path.length === 1) {
+    ctx.arc(path[0][0], path[0][1], width / 2, 0, TAU);
+    ctx.fill();
+    return;
+  }
   ctx.moveTo(path[0][0], path[0][1]);
   for (let i = 1; i < path.length; i++) ctx.lineTo(path[i][0], path[i][1]);
   ctx.stroke();
 }
 
 /*
- * A flat nib held at one angle. The ribbon is the area the nib sweeps, so
- * the line is fat across the nib and hairline along it. That is where a
- * marker handstyle gets its shape from, and it ignores speed entirely.
+ * Sweep a fixed-angle flat nib. Lines are wide across it and thin along it.
+ * Speed does not affect width.
  */
 function chisel(s, path, spread) {
   const { ctx, opts, view } = s;
@@ -251,15 +342,22 @@ function chisel(s, path, spread) {
   const nx = Math.cos(opts.nibAngle) * half;
   const ny = Math.sin(opts.nibAngle) * half;
 
+  if (path.length === 1) {
+    // A tap leaves the angled nib's footprint, not a zero-area ribbon.
+    ctx.lineWidth = Math.max(opts.hairline * spread, 0.5);
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    ctx.moveTo(path[0][0] - nx, path[0][1] - ny);
+    ctx.lineTo(path[0][0] + nx, path[0][1] + ny);
+    ctx.stroke();
+    return;
+  }
+
   /*
-   * Every segment's quad in one path, all wound the same way, filled once.
-   *
-   * Filling each quad on its own left a hairline seam down every shared
-   * edge, where two antialiased edges do not add up to full coverage. One
-   * fill takes the union instead -- but only if the windings agree. Tracing
-   * the sweep as a single out-and-back outline wound the two directions
-   * opposite ways, so under the nonzero rule a stroke that crossed itself
-   * cancelled and punched holes through its own ink.
+   * Fill all segment quads once with matching winding.
+   * Separate fills leave seams where antialiased edges meet.
+   * An out-and-back outline reverses winding at self-crossings,
+   * canceling ink under the nonzero rule and leaving holes.
    */
   ctx.beginPath();
   for (let i = 1; i < path.length; i++) {
@@ -281,6 +379,34 @@ function chisel(s, path, spread) {
   ctx.fill();
 }
 
+/*
+ * DynaDraw's spring and drag pull a brush with mass toward each sample.
+ * The brush cuts corners and coasts past fast stroke ends.
+ * Its own speed determines width, not the hand's.
+ *
+ * Filter the recorded trajectory once, then reveal it. Feeding the moving
+ * tip back through smoothing and the spring would move ink already down.
+ */
+function dyna(s, p) {
+  const { opts } = s;
+  if (p.length < 2) return p;
+
+  const out = [];
+  let x = p[0][0];
+  let y = p[0][1];
+  let vx = 0;
+  let vy = 0;
+  for (let i = 0; i < p.length; i++) {
+    vx = (vx + (p[i][0] - x) * opts.dynaSpring / opts.dynaMass) * opts.dynaDrag;
+    vy = (vy + (p[i][1] - y) * opts.dynaSpring / opts.dynaMass) * opts.dynaDrag;
+    x += vx;
+    y += vy;
+    const speed = Math.hypot(vx, vy);
+    out.push([x, y, Math.max(p[i][2] - speed * opts.dynaDuctus, p[i][2] * 0.15)]);
+  }
+  return out;
+}
+
 /* Centerline plus width ticks: the ribbon drawn as a technical diagram. */
 function skeleton(ctx, path, spread) {
   polyline(ctx, path, spread);
@@ -293,17 +419,68 @@ function skeleton(ctx, path, spread) {
   }
 }
 
+// Like the ghost layer, retain geometry per context until its inputs change.
+// Fade slices share this trajectory instead of restarting the spring at
+// each slice boundary. The fixed normals keep earlier ribbon edges still.
+const dynaPaths = new WeakMap();
+
+function dynaPath(s, stroke, si, spread) {
+  if (!s.dyna) {
+    const o = s.opts;
+    const key = [s.view.w, s.view.h, o.pad, jitterAmount(s),
+      o.dynaMass, o.dynaSpring, o.dynaDrag, o.dynaDuctus].join('|');
+    let cache = dynaPaths.get(s.ctx);
+    if (!cache || cache.tag !== s.tag || cache.key !== key) {
+      cache = { tag: s.tag, key, strokes: new Map() };
+      dynaPaths.set(s.ctx, cache);
+    }
+    s.dyna = cache.strokes;
+  }
+  let passes = s.dyna.get(stroke);
+  if (!passes) s.dyna.set(stroke, passes = new Map());
+  if (!passes.has(spread)) {
+    const recorded = path(s, stroke, si, 0, stroke.points.length, 0, spread);
+    const filtered = dyna(s, smooth(recorded, 2));
+    for (let i = 0; i < filtered.length; i++) filtered[i].push(...normal(filtered, i));
+    passes.set(spread, filtered);
+  }
+  return passes.get(spread);
+}
+
 function drawStroke(s, stroke, si, from, to, partial, spread) {
-  const p = path(s, stroke, si, from, to, partial, spread);
+  if (s.mode === 'dyna') return drawDyna(s, stroke, si, from, to, partial, spread);
+
+  const p = s.mode === 'chisel' || s.mode === 'hairline' || s.mode === 'skeleton'
+    ? path(s, stroke, si, from, to, partial, spread)
+    : ribbonPath(s, stroke, si, from, to, partial, spread);
   if (!p.length) return;
 
   switch (s.mode) {
     case 'chisel': return chisel(s, p, spread);
+    case 'outline':
+      s.ctx.lineWidth = Math.max(s.opts.hairline * spread, 0.5);
+      s.ctx.lineJoin = 'round';
+      return ribbon(s.ctx, p, true);
     case 'hairline': return polyline(s.ctx, p, s.opts.hairline * spread);
     case 'skeleton': return skeleton(s.ctx, p, spread);
-    // marker: a spline through the samples, so a slow hand does not staircase.
-    default: return ribbon(s.ctx, smooth(p, s.opts.smoothSteps));
+    default: return ribbon(s.ctx, p);
   }
+}
+
+function drawDyna(s, stroke, si, from, to, partial, spread) {
+  if (from >= to) return;
+  const filtered = dynaPath(s, stroke, si, spread);
+  // smooth() leaves one- and two-sample strokes alone.
+  const steps = stroke.points.length > 2 ? 2 : 1;
+  const end = Math.min(filtered.length - 1, (to - 1 + partial) * steps);
+  const last = Math.floor(end);
+  const visible = filtered.slice(from * steps, last + 1);
+  if (end > last) {
+    const a = filtered[last];
+    const b = filtered[last + 1];
+    visible.push(a.map((value, i) => lerp(value, b[i], end - last)));
+  }
+  return ribbon(s.ctx, visible);
 }
 
 /*
@@ -322,7 +499,7 @@ function drawInk(s, t, prog, fade) {
     ctx.fillStyle = opts.color;
     ctx.strokeStyle = opts.color;
 
-    // Ink soaking outwards, under the stroke itself.
+    // Bleed passes sit under the stroke.
     if (s.effects.bleed) {
       BLEED.forEach(([spread, alpha]) => {
         ctx.globalAlpha = base * alpha;
@@ -351,17 +528,11 @@ function drawInk(s, t, prog, fade) {
 }
 
 /*
- * Runs of ink, each drawn as one shape.
+ * Draw each ink run as one shape. Its neck narrows as it stretches.
+ * Keep the neck open and join it to a wider, rounded head.
+ * A point with a disc at its tip made runs look like pins.
  *
- * A run leaves the pool at the stroke's own width and narrows on the way
- * down, but never to nothing: the same ink is spread over more length as it
- * stretches, so the neck thins with the fall rather than pinching shut. The
- * head is a rounded end a little fatter than the neck it hangs from. Tapering
- * to a point and dropping a disc there is what made these read as pins.
- *
- * Runs are ink, so every effect that acts on ink reaches them too: fade ages
- * them, jitter moves them with the stroke they hang off, bleed soaks them
- * outwards.
+ * Apply fade, jitter and bleed to runs as well as strokes.
  */
 function drawDrips(s, t) {
   const { ctx, opts, view, effects } = s;
@@ -384,8 +555,7 @@ function drawDrips(s, t) {
     const x = view.x(d.x) + jx;
     const y0 = view.y(d.y) + jy;
     const y1 = view.y(d.y + len) + jy;
-    // A fraction of the fall, not a fixed offset. Sized against the frame it
-    // out-ran a short run and sent it sideways, which is not how gravity works.
+    // Scale drift to the fall. Frame-sized drift sent short runs sideways.
     const drift = d.drift * opts.dripDrift * (y1 - y0);
     // Stretching the same ink further leaves less of it across the neck.
     const half = (d.width * view.unit / 2) * (1 - opts.dripStretch * p);
@@ -524,7 +694,7 @@ function drawVectors(s, prog) {
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(tx, ty);
-      // A head on each, so an arrow says which way the hand was going.
+      // Arrowheads show the hand's direction.
       ctx.lineTo(tx - Math.cos(a - 0.42) * head, ty - Math.sin(a - 0.42) * head);
       ctx.moveTo(tx, ty);
       ctx.lineTo(tx - Math.cos(a + 0.42) * head, ty - Math.sin(a + 0.42) * head);
@@ -560,7 +730,7 @@ function drawSpeedGraph(s, t) {
   });
   ctx.stroke();
 
-  const px = 8 + (t / tag.duration) * (view.w - 16);
+  const px = 8 + (clamp(t, 0, tag.duration) / tag.duration) * (view.w - 16);
   ctx.strokeStyle = '#ffffff';
   ctx.beginPath();
   ctx.moveTo(px, y - 4);
@@ -570,28 +740,40 @@ function drawSpeedGraph(s, t) {
   ctx.fillStyle = 'rgba(255,255,255,0.45)';
   ctx.font = '500 9px ' + MONO;
   ctx.fillText('SPEED', 8, y - 6);
-  ctx.fillText(tag.peakSpeed.toFixed(2) + ' u/s PEAK', view.w - 88, y - 6);
+  // Right-aligned, not offset by a guess at how wide it is. A fast tag reads
+  // in the hundreds, and the guess ran it off the edge.
+  ctx.textAlign = 'right';
+  ctx.fillText(tag.peakSpeed.toFixed(2) + ' u/s PEAK', view.w - 8, y - 6);
   ctx.restore();
 }
 
 /* --- ghost ------------------------------------------------------------- */
 
 /*
- * A layer the size of the frame for the ghost to be drawn solid on, so
- * paint() can lay it down once at ghostAlpha. Drawn straight onto the frame
- * it was hundreds of translucent fills, and wherever two overlapped the
- * alpha stacked. A marker stroke is a body and two cap discs, so every
- * stroke ended in a dot twice as bright as its ghost, and so did every
- * crossing.
+ * Draw the ghost solid on a separate layer, then apply ghostAlpha once.
+ * Direct translucent fills stacked alpha at crossings and cap discs,
+ * making those spots twice as bright.
  *
- * One layer per context, kept between frames and sized to the frame's own
- * scale so it stays sharp on a dense screen. Null where nothing can make a
- * canvas, which is Node without one; paint() then draws the ghost the old
- * way.
+ * Cache one layer per context at the frame's pixel density.
+ * Without a canvas factory, such as in Node, paint() draws the ghost directly.
  */
 const ghosts = new WeakMap();
 
-function ghostLayer(ctx, w, h) {
+/*
+ * Cache inputs other than tag and layer size, which we check separately.
+ * Avoid unnecessary redraws: the ghost costs more than the rest of the frame.
+ */
+function ghostKey(s) {
+  const o = s.opts;
+  return [
+    s.mode, s.effects.bleed ? 1 : 0, s.effects.jitter ? 1 : 0, s.effects.smooth ? 1 : 0,
+    o.color, o.pad, o.smoothSteps, o.hairline, o.nib, o.nibAngle, o.jitter,
+    o.dynaMass, o.dynaSpring, o.dynaDrag, o.dynaDuctus
+  ].join('|');
+}
+
+// Return the layer and drawing context, or a null context if the cache is valid.
+function ghostLayer(ctx, w, h, key, tag) {
   let make;
   if (typeof OffscreenCanvas !== 'undefined') make = () => new OffscreenCanvas(1, 1);
   else if (typeof document !== 'undefined') make = () => document.createElement('canvas');
@@ -603,18 +785,25 @@ function ghostLayer(ctx, w, h) {
 
   let layer = ghosts.get(ctx);
   if (!layer) {
-    layer = make();
+    layer = { canvas: make(), key: null, tag: null };
     ghosts.set(ctx, layer);
   }
-  if (layer.width !== pw || layer.height !== ph) {
-    layer.width = pw;
-    layer.height = ph;
+  const canvas = layer.canvas;
+  if (canvas.width !== pw || canvas.height !== ph) {
+    canvas.width = pw;
+    canvas.height = ph;
+    // Resizing a canvas wipes it, so whatever was cached is gone.
+    layer.key = null;
   }
-  const lctx = layer.getContext('2d');
+  if (layer.key === key && layer.tag === tag) return { canvas, ctx: null };
+
+  layer.key = key;
+  layer.tag = tag;
+  const lctx = canvas.getContext('2d');
   lctx.setTransform(1, 0, 0, 1, 0, 0);
   lctx.clearRect(0, 0, pw, ph);
   lctx.setTransform(m.a, 0, 0, m.d, 0, 0);
-  return lctx;
+  return { canvas, ctx: lctx };
 }
 
 /* --- frame ------------------------------------------------------------- */
@@ -626,7 +815,7 @@ function ghostLayer(ctx, w, h) {
  *   time     seconds into the tag
  *   w, h     frame size
  *   mode     one of MODES
- *   effects  { ghost, bleed, jitter, fade }, each true or false
+ *   effects  { ghost, smooth, bleed, jitter, fade }, each true or false
  *   layers   { ink, drips, vectors, points, bounds, graph }, each true or false
  *   opts     any of DEFAULTS. Pass the same options prepare() was given.
  */
@@ -646,6 +835,8 @@ export function paint(ctx, tag, frame) {
 
   ctx.save();
   ctx.globalAlpha = 1;
+  // A translucent background cannot erase ink from the previous frame.
+  ctx.clearRect(0, 0, frame.w, frame.h);
   ctx.fillStyle = opts.background;
   ctx.fillRect(0, 0, frame.w, frame.h);
 
@@ -653,20 +844,19 @@ export function paint(ctx, tag, frame) {
 
   const prog = progress(tag.strokes, t);
 
-  // Where the tag is going, faint under where it has got to. Drawn at the
-  // end of the timeline, so fade would age all but the last second of it
-  // away and leave the preview in pieces. It is a preview, not ink: it does
-  // not age.
+  // The ghost previews the whole tag at its end time. Do not apply fade:
+  // it would erase all but the last second and leave the preview in pieces.
   if (layers.ink && effects.ghost) {
-    const whole = tag.strokes.map(st => ({ count: st.points.length, partial: 0 }));
-    const layer = ghostLayer(ctx, frame.w, frame.h);
+    const whole = () => tag.strokes.map(st => ({ count: st.points.length, partial: 0 }));
+    const layer = ghostLayer(ctx, frame.w, frame.h, ghostKey(s), tag);
     if (layer) {
-      drawInk({ ...s, ctx: layer }, tag.duration, whole, false);
+      // Reuse the unchanged preview instead of redrawing it every frame.
+      if (layer.ctx) drawInk({ ...s, ctx: layer.ctx }, tag.duration, whole(), false);
       ctx.globalAlpha = opts.ghostAlpha;
       ctx.drawImage(layer.canvas, 0, 0, frame.w, frame.h);
     } else {
       ctx.globalAlpha = opts.ghostAlpha;
-      drawInk(s, tag.duration, whole, false);
+      drawInk(s, tag.duration, whole(), false);
     }
     ctx.globalAlpha = 1;
   }
@@ -683,12 +873,12 @@ export function paint(ctx, tag, frame) {
 /* --- player ------------------------------------------------------------ */
 
 /*
- * A <canvas> that plays a tag in real time from the recorded timestamps.
+ * Play a tag from its recorded timestamps.
  *
- * The canvas sizes itself to its parent, so give that element the
- * dimensions you want. `tag` is the shape parse() returns, and may be left
- * out and load()ed later. Events: 'load' with the prepared tag, 'frame' with
- * { time, duration }, 'state' with { playing }.
+ * Size the canvas's parent to set its dimensions.
+ * Pass a parsed tag now or call load() later.
+ * Events: 'load' with the prepared tag, 'frame' with { time, duration },
+ * 'state' with { playing }, 'config' without a payload.
  */
 export class GmlPlayer {
   constructor(canvas, tag, options) {
@@ -696,8 +886,10 @@ export class GmlPlayer {
     this.ctx = canvas.getContext('2d');
     this.opts = { ...DEFAULTS, ...options };
     this.layers = { ink: true, drips: true, vectors: false, points: false, bounds: false, graph: false };
-    this.effects = { ghost: true, bleed: false, jitter: false, fade: false };
+    this.effects = { ghost: true, smooth: false, bleed: false, jitter: false, fade: false };
     this.mode = 'marker';
+    // The UI reads capabilities here so it can also support other renderers.
+    this.capabilities = { modes: MODES, effects: EFFECTS, layers: LAYERS, about: ABOUT };
     this.playing = false;
     this.time = 0;
     this.listeners = {};
@@ -707,14 +899,30 @@ export class GmlPlayer {
     if (typeof ResizeObserver !== 'undefined') {
       this.observer = new ResizeObserver(this.onResize);
       this.observer.observe(canvas.parentNode || canvas);
-    } else if (typeof window !== 'undefined') {
-      window.addEventListener('resize', this.onResize);
     }
-    this.resize();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', this.onResize);
+      this.onDensity = () => {
+        if (this.densityQuery) this.densityQuery.removeEventListener('change', this.onDensity);
+        // A resolution query only reports leaving its density. Rearm it to
+        // catch the next move between screens, even at a fixed host size.
+        if (typeof window.matchMedia === 'function') {
+          this.densityQuery = window.matchMedia(`(resolution: ${globalThis.devicePixelRatio || 1}dppx)`);
+          this.densityQuery.addEventListener('change', this.onDensity);
+        }
+        this.resize();
+      };
+      this.onDensity();
+    } else this.resize();
   }
 
   on(name, fn) {
     (this.listeners[name] = this.listeners[name] || []).push(fn);
+    return this;
+  }
+
+  off(name, fn) {
+    if (this.listeners[name]) this.listeners[name] = this.listeners[name].filter(listener => listener !== fn);
     return this;
   }
 
@@ -728,6 +936,7 @@ export class GmlPlayer {
   load(tag) {
     this.tag = prepare(tag, this.opts);
     this.time = 0;
+    this.ended = false;
     this.emit('load', this.tag);
     if (this.w) this.render();
     return this;
@@ -767,6 +976,12 @@ export class GmlPlayer {
 
   play() {
     if (this.playing) return this;
+    // Pausing during the end hold still resumes that hold. Only a completed
+    // run (or an explicit seek to the end) starts a fresh playthrough.
+    if (this.ended) {
+      this.time = 0;
+      this.ended = false;
+    }
     this.playing = true;
     this.last = null;
 
@@ -779,8 +994,14 @@ export class GmlPlayer {
 
       // Hold on the finished tag before starting over.
       if (this.time >= this.tag.duration + this.opts.loopDelay / 1000) {
-        if (this.opts.loop) this.time = 0;
-        else { this.time = this.tag.duration; this.pause(); this.render(); return; }
+        if (this.opts.loop) { this.time = 0; this.ended = false; }
+        else {
+          this.time = this.tag.duration;
+          this.ended = true;
+          this.pause();
+          this.render();
+          return;
+        }
       }
       this.render();
       this.raf = globalThis.requestAnimationFrame(step);
@@ -791,6 +1012,9 @@ export class GmlPlayer {
   }
 
   pause() {
+    // Scrubbing calls pause() on every input. Ignore repeats to avoid stale
+    // frame cancellations and duplicate state events.
+    if (!this.playing) return this;
     this.playing = false;
     if (this.raf) globalThis.cancelAnimationFrame(this.raf);
     this.emit('state', { playing: false });
@@ -801,35 +1025,44 @@ export class GmlPlayer {
 
   seek(t) {
     this.time = clamp(t, 0, this.tag.duration);
+    this.ended = this.time === this.tag.duration;
     return this.render();
   }
 
   setLayer(name, on) {
-    if (!LAYERS.includes(name)) return this;
+    if (!LAYERS.includes(name) || this.layers[name] === !!on) return this;
     this.layers[name] = !!on;
+    this.emit('config');
     return this.render();
   }
 
   setEffect(name, on) {
-    if (!EFFECTS.includes(name)) return this;
+    if (!EFFECTS.includes(name) || this.effects[name] === !!on) return this;
     this.effects[name] = !!on;
+    this.emit('config');
     return this.render();
   }
 
   setMode(name) {
-    if (!MODES.includes(name)) return this;
+    if (!MODES.includes(name) || this.mode === name) return this;
     this.mode = name;
+    this.emit('config');
     return this.render();
   }
 
   setSpeed(rate) {
+    if (this.opts.speed === rate) return this;
     this.opts.speed = rate;
+    this.emit('config');
     return this;
   }
 
   destroy() {
     this.pause();
     if (this.observer) this.observer.disconnect();
-    else if (typeof window !== 'undefined') window.removeEventListener('resize', this.onResize);
+    if (typeof window !== 'undefined') window.removeEventListener('resize', this.onResize);
+    if (this.densityQuery) this.densityQuery.removeEventListener('change', this.onDensity);
+    ghosts.delete(this.ctx);
+    this.listeners = {};
   }
 }

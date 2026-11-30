@@ -1,5 +1,5 @@
 -# The tag's metadata and actions, beside the player or below it on small screens.
-- null = content_tag(:span, 'null', class: 'specs__value--null')
+- null = content_tag(:span, 'Not recorded', class: 'specs__value--null')
 .specs
   .specs__row
     %span.specs__key Application
@@ -33,8 +33,8 @@
   - if tag.image.attached?
     - url = url_for(tag.image)
     .specs__row
-      %span.specs__key Still
-      %span.specs__value= link_to File.basename(url.gsub(/\?.*/, '')), url, target: '_blank', rel: 'noopener'
+      %span.specs__key Final image
+      %span.specs__value= link_to 'Open full image', url, target: '_blank', rel: 'noopener'
     - if tag.image_generated?
       .specs__row.specs__row--wide
         %span.specs__key Note
@@ -48,4 +48,4 @@
   = link_to 'Download GML', tag_path(tag, format: :gml), class: 'button button--solid'
   - on = current_user && tag.favorited_by?(current_user)
   = link_to (on ? '★ Favorited' : '☆ Favorite'), tag_favorites_path(tag), method: :post, class: "button #{'button--solid' if on}"
-  = link_to 'What is GML?', 'http://fffff.at/gml-week-graffiti-markup-language/', class: 'button button--quiet', target: '_blank', rel: 'noopener'
+  = link_to 'What is GML?', docs_path, class: 'button button--quiet'

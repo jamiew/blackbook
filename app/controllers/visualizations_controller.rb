@@ -86,8 +86,8 @@ class VisualizationsController < ApplicationController
       @user = User.find_by_param(params[:user_id])
       which = which.where(user_id: @user.id)
     end
-    @visualizations ||= chipped(which).with_attached_image.includes(:user)
-                                      .order(approved_at: :desc, name: :asc)
+    @visualizations ||= chipped(which).with_archived_tag_counts.with_attached_image.includes(:user)
+                                      .order(Arel.sql('archived_tag_count DESC'), name: :asc, id: :asc)
                                       .paginate(page: @page, per_page: @per_page)
     @samples = sample_tags(@visualizations.map(&:name))
   end

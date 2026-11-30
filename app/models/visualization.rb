@@ -51,6 +51,25 @@ class Visualization < ApplicationRecord
   scope :open_source, -> { where.not(source_url: [nil, '']) }
   scope :pending, -> { where('approved_at IS NULL OR approved_at > ?', Time.zone.now) }
 
+  # Scan the archive once per naming column, excluding the second occurrence
+  # when a tag names the same app in both. The outer join retains unused apps.
+  scope :with_archived_tag_counts, lambda {
+    joins(<<~SQL.squish)
+      LEFT JOIN (
+        SELECT app_name, COUNT(*) AS archived_tag_count
+        FROM (
+          SELECT application AS app_name FROM tags WHERE application IS NOT NULL
+          UNION ALL
+          SELECT gml_application AS app_name FROM tags
+          WHERE gml_application IS NOT NULL
+            AND (application IS NULL OR gml_application <> application)
+        ) tag_applications
+        GROUP BY app_name
+      ) tag_counts ON tag_counts.app_name = visualizations.name
+    SQL
+      .select('visualizations.*, COALESCE(tag_counts.archived_tag_count, 0) AS archived_tag_count')
+  }
+
   after_create :create_notification
 
   has_one_attached :image do |attachable|
@@ -60,7 +79,7 @@ class Visualization < ApplicationRecord
     attachable.variant :tiny,   resize_to_fill:  [32, 32]
   end
 
-  def default_image_url(style) = "/images/defaults/app_#{style}.jpg"
+  def default_image_url(_style) = "/images/defaults/app.jpg"
   # Rails 8 validates attachments directly, so the Paperclip-era :if guards on
   # image_file_name are gone. Backfilled images are exempt: some predate these
   # rules and would make otherwise valid records unsaveable.

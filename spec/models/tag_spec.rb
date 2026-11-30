@@ -291,7 +291,6 @@ RSpec.describe Tag, type: :model do
       expect(tag.player_data[:strokes].pluck(:points)).to eq(points)
       expect(tag.preview_data[:strokes].pluck(:points)).to eq(points)
       expect(tag.readout).to eq('2 strokes  //  2 pts  //  02.00s')
-      expect(tag.stage_ratio).to eq(1.0)
     end
 
     it 'drops points with unreadable coordinates' do
@@ -344,24 +343,6 @@ RSpec.describe Tag, type: :model do
       GML
       expect(tag.readout).to eq('1 stroke  //  2 pts  //  00.40s')
       expect(tag_with_environment(up_x: 1, up_y: 0).readout).to end_with('rot 90°')
-    end
-  end
-
-  describe '#stage_ratio' do
-    it 'is the drawing\'s width over its height, clamped' do
-      wide = tag_with_gml(<<~GML)
-        <drawing><stroke>
-          <pt><x>0.1</x><y>0.4</y><time>0</time></pt>
-          <pt><x>0.9</x><y>0.5</y><time>1</time></pt>
-        </stroke></drawing>
-      GML
-      expect(wide.stage_ratio).to eq(2.0)
-      tall = tag_with_gml('<drawing><stroke><pt><x>0.5</x><y>0.1</y><time>0</time></pt><pt><x>0.5</x><y>0.9</y><time>1</time></pt></stroke></drawing>')
-      expect(tall.stage_ratio).to eq(0.75)
-    end
-
-    it 'turns with a landscape capture' do
-      expect(tag_with_environment(up_x: 1, up_y: 0).stage_ratio).to eq(1.0)
     end
   end
 

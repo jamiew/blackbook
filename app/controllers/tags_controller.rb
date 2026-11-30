@@ -28,25 +28,8 @@ class TagsController < ApplicationController
   after_action :expire_caches, only: %i[update create destroy]
 
   def index
-    # Setup a search context for this tag: currently user or app
-    if params[:app].present?
-      @search_context = { key: :application, value: params[:app],
-                          conditions: ["application = ? OR gml_application = ?", params[:app], params[:app]] }
-    elsif params[:user].present?
-      # Specifically customized for the secret_username using gml_uniquekey_hash trailing 5 digits! breakable coupling!
-      @search_context = { key: :user, value: params[:user],
-                          conditions: ["SUBSTRING(gml_uniquekey_hash, -5, 5) = ?", params[:user].gsub('anon-', '')] }
-    elsif params[:location].present?
-      @search_context = { key: :location, value: params[:location], conditions: ["location LIKE ?", params[:location]] }
-    elsif params[:keywords].present?
-      @search_context = { key: :keywords, value: params[:keywords],
-                          conditions: ["gml_keywords LIKE ?", params[:keywords]] }
-    elsif params[:user_id].present?
-      @user = User.find_by_param(params[:user_id])
-      raise ActiveRecord::RecordNotFound if @user.blank?
-
-      @search_context = { key: :user, value: @user.login, conditions: ["user_id = ?", @user.id] }
-    end
+    @browse_context = data_browse_context
+    set_search_context(@browse_context)
 
     # Check for invalid page parameter before sanitization
     if params[:page].present? && params[:page].to_i <= 0
@@ -55,7 +38,7 @@ class TagsController < ApplicationController
     end
 
     @page, @per_page = pagination_params(per_page: 15)
-    @tags ||= Tag.order('tags.created_at DESC')
+    @tags ||= Tag.order(created_at: :desc, id: :desc)
                  .with_attached_image
                  .includes(user: { photo_attachment: :blob })
                  .where(@search_context && @search_context[:conditions])
@@ -102,13 +85,8 @@ class TagsController < ApplicationController
 
     # We only need these instance variables when rendering HTML (aka ghetto interlok)
     if ['html', nil].include?(params[:format])
-      # The filmstrip: eight either side by id, oldest to newest, so ‹ › and
-      # the arrow keys read as a timeline.
-      before = Tag.where(id: ...@tag.id).order(id: :desc).limit(8).includes(:user).to_a
-      after  = Tag.where('id > ?', @tag.id).order(id: :asc).limit(8).includes(:user).to_a
-      @prev  = before.first
-      @next  = after.first
-      @strip = before.reverse + [@tag] + after
+      prepare_browse_context
+      load_browse_neighbours
     end
 
     # Freak out if GML data is missing; this really isn't ever supposed to happen
@@ -320,16 +298,15 @@ class TagsController < ApplicationController
     render action: 'new', status: :unprocessable_content # Unprocessable entity
   end
 
-  # For converting from the pre-existing 'Application' params into a string in create/update
-  # The chips on /data. Unlike the search context they combine, and each is a
-  # fact about the row rather than a search: ?has=still&who=anon&year=2010.
+  # The chips on /data combine with the active search context.
   def filters
+    context = @browse_context
     scope = Tag.all
-    scope = scope.joins(:image_attachment) if params[:has] == 'still'
-    scope = scope.from_device if params[:from] == 'device'
-    scope = scope.where.not(user_id: nil) if params[:who] == 'claimed'
-    scope = scope.where(user_id: nil) if params[:who] == 'anon'
-    year = params[:year].to_i
+    scope = scope.joins(:image_attachment) if context[:has] == 'still'
+    scope = scope.from_device if context[:from] == 'device'
+    scope = scope.where.not(user_id: nil) if context[:who] == 'claimed'
+    scope = scope.where(user_id: nil) if context[:who] == 'anon'
+    year = context[:year].to_i
     scope = scope.where(created_at: Time.zone.local(year).all_year) if year > 2000
     scope
   end
@@ -371,6 +348,85 @@ class TagsController < ApplicationController
   end
 
   private
+
+  def data_browse_context
+    permitted = params.permit(:app, :user, :location, :keywords, :user_id, :has, :from, :who, :year)
+    context = {}
+    search_key = %i[app user location keywords user_id].find { |key| permitted[key].present? }
+    context[search_key] = permitted[search_key] if search_key
+    context[:has] = 'still' if permitted[:has] == 'still'
+    context[:from] = 'device' if permitted[:from] == 'device'
+    context[:who] = permitted[:who] if %w[claimed anon].include?(permitted[:who])
+    context[:year] = permitted[:year].to_i if permitted[:year].to_i > 2000
+    page, per_page = pagination_params(per_page: 15)
+    context[:page] = page if page > 1
+    context[:per_page] = per_page if params[:per_page].present?
+    context
+  end
+
+  def set_search_context(context)
+    @search_context = nil
+    if context[:app]
+      @search_context = { key: :application, value: context[:app],
+                          conditions: ["application = ? OR gml_application = ?", context[:app], context[:app]] }
+    elsif context[:user]
+      @search_context = { key: :user, value: context[:user],
+                          conditions: ["SUBSTRING(gml_uniquekey_hash, -5, 5) = ?", context[:user].gsub('anon-', '')] }
+    elsif context[:location]
+      @search_context = { key: :location, value: context[:location], conditions: ["location LIKE ?", context[:location]] }
+    elsif context[:keywords]
+      @search_context = { key: :keywords, value: context[:keywords], conditions: ["gml_keywords LIKE ?", context[:keywords]] }
+    elsif context[:user_id]
+      @user = User.find_by_param(context[:user_id])
+      raise ActiveRecord::RecordNotFound if @user.blank?
+
+      @search_context = { key: :user, value: @user.login, conditions: ["user_id = ?", @user.id] }
+    end
+  end
+
+  def prepare_browse_context
+    set = params[:set].presence_in(Tag::SETS.keys)
+    if set
+      @browse_context = { set: set }
+      page = pagination_params.first
+      @browse_context[:page] = page if page > 1
+      @browse_scope = Tag.curated(set)
+    else
+      @browse_context = data_browse_context
+      set_search_context(@browse_context)
+      @browse_scope = Tag.where(@search_context && @search_context[:conditions]).merge(filters)
+    end
+
+    # A stale or hand-edited URL must not advertise neighbours in an unrelated set.
+    return if @browse_scope.exists?(id: @tag.id)
+
+    @browse_context = {}
+    @browse_scope = Tag.all
+  end
+
+  def load_browse_neighbours
+    scope = @browse_scope.includes(:user)
+    if %w[featured nyc].include?(@browse_context[:set])
+      # These small, fixed lists are the only collections materialized in full.
+      ids = @browse_scope.pluck(:id)
+      position = ids.index(@tag.id)
+      @strip = scope.where(id: ids[[position - 8, 0].max..(position + 8)]).to_a
+      current = @strip.index(@tag)
+      @prev = current.positive? ? @strip[current - 1] : nil
+      @next = @strip[current + 1]
+    else
+      # Seek by the same stable order as the grid, not an archive-wide offset.
+      before = scope.where('tags.created_at > :time OR (tags.created_at = :time AND tags.id > :id)',
+                           time: @tag.created_at, id: @tag.id)
+                    .reorder(created_at: :asc, id: :asc).limit(8).to_a
+      after = scope.where('tags.created_at < :time OR (tags.created_at = :time AND tags.id < :id)',
+                          time: @tag.created_at, id: @tag.id)
+                   .reorder(created_at: :desc, id: :desc).limit(8).to_a
+      @prev = before.first
+      @next = after.first
+      @strip = before.reverse + [@tag] + after
+    end
+  end
 
   def tag_parameters
     params.expect(tag: TAG_ATTRIBUTES)

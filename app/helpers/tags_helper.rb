@@ -1,4 +1,18 @@
 module TagsHelper
+  def tag_browse_path(tag, context)
+    tag_path(tag, context || {})
+  end
+
+  def tag_browse_back_path(context)
+    context ||= {}
+    context[:set] ? root_path(context) : tags_path(context)
+  end
+
+  def tag_browse_back_label(context)
+    set = context && context[:set]
+    set ? "← #{Tag::SETS.fetch(set)}" : '← All data'
+  end
+
   # default a title for a piece of data...
   def tag_title(tag)
     tag.title.presence || "##{tag.id}"
@@ -10,7 +24,7 @@ module TagsHelper
     elsif tag.secret_username.present?
       secret_username_link(tag.secret_username)
     else
-      'NULL'
+      'Anonymous'
     end
   end
 

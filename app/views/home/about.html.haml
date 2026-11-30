@@ -1,16 +1,26 @@
 - content_for :description, 'What 000000book is: an open archive of motion-captured graffiti, running since 2009, built by F.A.T. Lab. Every tag is a GML file anyone can play back.'
-- content_for :og_image, '/images/about-hero.jpg'
-- content_for :og_image_alt, 'Tag 10043 from the archive, drawn at marker weight with its skeleton, speed vectors and readouts'
+- content_for :og_image, '/images/about-featured.jpg'
+- content_for :og_image_alt, 'Four featured final-image captures from the graffiti archive: Katsu 4, Jesus Saves, Seen and She, arranged on black'
 - content_for :structured_data, json_ld('@context' => 'https://schema.org', '@type' => 'AboutPage', 'name' => 'About 000000book', 'url' => about_url, 'mainEntity' => { '@id' => "#{request.base_url}/#website" })
 .about
-  %figure.about__hero
-    = image_tag '/images/about-hero.jpg', alt: 'Tag 10043 from the archive, drawn at marker weight with its skeleton, speed vectors and readouts over it'
-    %figcaption
-      = image_tag '/images/logo/clean.png', alt: '#000000book', class: 'about__wordmark'
-      %span.meta The Library of Babel for graffiti blackbooks
+  .about__intro
+    .about__intro-copy
+      %h1.page__title About
+      %p
+        \#000000book is an open repository for sharing and archiving motion captured graffiti tags.
+        Tags are saved as digital text files known as GML (Graffiti Markup Language), which can be
+        captured through freely available software such as
+        #{link_to 'Graffiti Analysis', 'http://graffitianalysis.com'} (marker),
+        #{link_to 'DustTag', 'http://graffitianalysis.com/iphone'} (iPhone),
+        #{link_to 'EyeWriter', 'http://eyewriter.org'} (eye movement) and
+        #{link_to 'Laser Tag', 'http://graffitiresearchlab.com/?page_id=76'} (laser).
+        Graffiti writers are invited to capture and share their own tags, and programmers are invited
+        to build new applications and visualizations of the data. The project brings together two
+        communities that share an interest in hacking systems, whether found in code or in the city.
+    %figure.about__hero
+      = image_tag '/images/about-featured.jpg', width: 1200, height: 900, alt: 'Four featured final-image captures from the graffiti archive: Katsu 4, Jesus Saves, Seen and She, arranged on black'
 
   .about__body
-    %h1.page__title About
     %dl.about__defs
       %div
         %dt #000000
@@ -23,18 +33,6 @@
           %em -noun.
           A graffiti artist's sketchbook. Often used to sketch out and plan potential graffiti, and to collect tags from other writers.
           = link_to '(Wikipedia)', 'http://en.wikipedia.org/wiki/Graffiti_terminology', rel: 'noopener', target: '_blank'
-
-    %p
-      \#000000book is an open repository for sharing and archiving motion captured graffiti tags.
-      Tags are saved as digital text files known as GML (Graffiti Markup Language), which can be
-      captured through freely available software such as
-      #{link_to 'Graffiti Analysis', 'http://graffitianalysis.com'} (marker),
-      #{link_to 'DustTag', 'http://graffitianalysis.com/iphone'} (iPhone),
-      #{link_to 'EyeWriter', 'http://eyewriter.org'} (eye movement) and
-      #{link_to 'Laser Tag', 'http://graffitiresearchlab.com/?page_id=76'} (laser).
-      Graffiti writers are invited to capture and share their own tags, and programmers are invited
-      to build new applications and visualizations of the data. The project brings together two
-      communities that share an interest in hacking systems, whether found in code or in the city.
 
     - if @tags.present?
       .section-head

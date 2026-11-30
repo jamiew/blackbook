@@ -46,6 +46,43 @@ describe VisualizationsController do
       get :index
       expect(response.body).to include(%(data-preview="/data/#{tag.id}.json?preview=1"))
     end
+
+    context "when apps have different archive usage" do
+      before do
+        @visualization.update!(name: 'Alpha', approved_at: 1.hour.ago)
+        @popular = create(:visualization, name: 'Zulu', approved_at: 2.hours.ago)
+        @tied = create(:visualization, name: 'Beta', approved_at: 1.hour.ago)
+        @unused = create(:visualization, name: 'Unused', approved_at: 1.minute.ago)
+        create(:visualization, name: 'Pending')
+        create(:tag, application: @visualization.name, gml_application: @visualization.name)
+        create(:tag, application: @visualization.name, gml_application: @popular.name)
+        create(:tag, application: nil, gml_application: @popular.name)
+        create(:tag, application: @popular.name, gml_application: nil)
+        create(:tag, application: @tied.name, gml_application: nil)
+        create(:tag, application: nil, gml_application: @tied.name)
+      end
+
+      it "ranks by distinct tags, breaks ties by name and retains unused approved apps" do
+        get :index
+        apps = assigns(:visualizations)
+        expect(apps.map(&:id)).to eq([@popular, @visualization, @tied, @unused].map(&:id))
+        expect(apps.map(&:archived_tag_count)).to eq([3, 2, 2, 0])
+      end
+
+      it "shows each app's archive count" do
+        get :index
+        cards = response.parsed_body.css('.tag-card')
+        expect(cards.map { |card| card.at_css('.tag-card__who').text }).to eq(
+          ['3 archived tags', '2 archived tags', '2 archived tags', '0 archived tags']
+        )
+      end
+
+      it "paginates the ranked apps without losing the total" do
+        get :index, params: { page: 2, per_page: 2 }
+        expect(assigns(:visualizations).map(&:id)).to eq([@tied.id, @unused.id])
+        expect(assigns(:visualizations).total_entries).to eq(4)
+      end
+    end
   end
 
   describe "GET #show" do

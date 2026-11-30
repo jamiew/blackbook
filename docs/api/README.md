@@ -4,6 +4,9 @@ Use HTTPS to upload and download tags. No API key or SDK is required.
 Append `.gml` for the drawing, `.json` for metadata and GML, or `.xml` for
 metadata only.
 
+New to the file format? Start with [What is GML?](../README.md).
+This page covers the Blackbook web service, not the GML specification.
+
 - [Downloading GML](downloading-gml.md) — per-tag formats, `/latest`, `/random`
   and the filters the index accepts
 - [Uploading GML](uploading-gml.md) — the POST payload, the optional metadata

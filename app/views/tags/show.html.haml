@@ -11,6 +11,7 @@
   = render 'tags/player', tag: @tag, heading: :h1, strip: @strip, prev: @prev, next: @next
   %aside.tag-detail__metadata{ 'aria-label' => 'Tag details' }
     = render 'tags/specs', tag: @tag
+    = render 'tags/motion', tag: @tag
 
 -# Fetched when the disclosure is first opened rather than inlined. A busy
 -# tag's GML runs to several hundred kilobytes, which was the great bulk of

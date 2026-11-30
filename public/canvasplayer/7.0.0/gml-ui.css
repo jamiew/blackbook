@@ -1,8 +1,7 @@
 /*
- * gml-ui.css -- structure for the controls gml-ui.js builds.
+ * gml-ui.css: player control styles.
  *
- * Colors come from four custom properties on any ancestor, so the controls
- * follow whatever theme the page has: --ink, --paper, --mute, --rule.
+ * Set --ink, --paper, --mute and --rule on an ancestor to match the page theme.
  */
 
 .gml-transport button,
@@ -15,7 +14,15 @@
   background: var(--paper, #fff);
   color: var(--mute, #6b6b6b);
   border: 1px solid var(--rule, #d9d9d9);
+  border-radius: 4px;
   cursor: pointer;
+}
+
+/* Larger switches make the main controls easier to reach. */
+.gml-switches button {
+  min-height: 30px;
+  padding: 7px 12px;
+  font-size: 11.5px;
 }
 .gml-transport button:hover:not(:disabled),
 .gml-switches button:hover:not(:disabled) { border-color: var(--ink, #000); color: var(--ink, #000); }
@@ -33,15 +40,15 @@
   container-type: inline-size;
 }
 
-.gml-transport button { min-width: 62px; }
+.gml-transport button { min-width: 62px; flex: 0 0 auto; }
 
-/* Both glyphs live in the button. Hiding rather than fading the one that
-   is not the current state keeps the button from changing width. */
-.gml-transport .play { display: grid; place-items: center; min-height: 25px; }
-.gml-transport .play svg { width: 12px; height: 12px; }
-.gml-transport .play .pause,
-.gml-transport .play[data-playing] .play { display: none; }
-.gml-transport .play[data-playing] .pause { display: block; }
+/* The button and its SVG both have the public class "play". Only the
+   button gets the minimum height; applying it to the SVG made Pause shorter. */
+.gml-transport button.play { display: grid; place-items: center; min-height: 25px; }
+.gml-transport button.play svg { grid-area: 1 / 1; width: 12px; height: 12px; }
+.gml-transport button.play .pause,
+.gml-transport button.play[data-playing] .play { visibility: hidden; }
+.gml-transport button.play[data-playing] .pause { visibility: visible; }
 
 .gml-transport .clock {
   font-size: 11px;
@@ -50,6 +57,15 @@
   color: var(--mute, #6b6b6b);
   white-space: nowrap;
 }
+
+/* Reserve space for the full duration and every rate.
+   Hide the sizing copies from view and screen readers. */
+.gml-transport .clock,
+.gml-transport .rate { display: grid; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.gml-transport .clock > span,
+.gml-transport .rate > span { grid-area: 1 / 1; }
+.gml-transport .clock > [aria-hidden="true"],
+.gml-transport .rate > [aria-hidden="true"] { visibility: hidden; }
 
 .gml-transport .timeline { position: relative; flex: 1 1 auto; min-width: 0; height: 20px; }
 .gml-transport .rail,
@@ -77,8 +93,7 @@
 }
 .gml-transport input[type="range"]::-moz-range-track { background: none; }
 
-/* Sharing one row leaves the timeline too narrow to scrub in a small host.
-   It takes a row of its own, above the buttons. */
+/* Give the timeline its own row in narrow hosts so it stays easy to scrub. */
 @container (max-width: 480px) {
   .gml-transport .timeline { order: -1; flex: 1 0 100%; }
 }
@@ -86,6 +101,8 @@
 /* --- switches ---------------------------------------------------------- */
 
 .gml-switches { display: grid; gap: 8px; }
+/* A renderer without options must not leave an empty settings panel. */
+.gml-switches:empty { display: none; }
 /* 70px is INK MODE on one line, the widest of the three labels. */
 .gml-switches .row { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 12px; align-items: start; }
 .gml-switches .label {
@@ -104,6 +121,17 @@
   background: var(--ink, #000); border-color: var(--ink, #000); color: var(--paper, #fff);
 }
 
-.gml-switches .segmented { gap: 0; }
-.gml-switches .segmented button + button { margin-left: -1px; }
-.gml-switches .segmented button:hover:not(:disabled) { position: relative; z-index: 1; }
+/* The filled state marks the selected mode without joining the buttons. */
+.gml-switches .segmented { gap: 8px 6px; }
+
+/* Shared cells reserve the longest description's wrapped height without clipping. */
+.gml-switches .about {
+  margin: 2px 0 0;
+  display: grid;
+  min-height: 2.6em;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--mute, #6b6b6b);
+}
+.gml-switches .about > span { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
+.gml-switches .about > [aria-hidden="true"] { visibility: hidden; }

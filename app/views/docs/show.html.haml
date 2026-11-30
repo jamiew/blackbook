@@ -5,20 +5,39 @@
 - pages = DocsPage.all.reject { |p| p.slug == 'README' }.group_by { |p| p.slug.include?('/') ? p.slug.split('/').first : nil }
 
 .docs
-  %nav.docs__nav{ 'aria-label' => 'Documentation' }
-    %h3= link_to 'Docs', docs_path
-    - sections.each do |key, label|
-      - next if pages[key].blank?
-      %h4.docs__section= label
-      %ul
-        - pages[key].each do |page|
-          %li{ class: ('is-current' if page.slug == @doc.slug) }
-            = link_to page.title, page.url_path, 'aria-current' => (page.slug == @doc.slug ? 'page' : nil)
 
   %article.docs__body
     != @doc.to_html
+
+    - if @doc.slug == 'README'
+      %section.docs__demo{ 'aria-labelledby' => 'gml-demo' }
+        %h2#gml-demo Play the example
+        %p
+          The XML above makes a single corner: right for one second, then down for one second.
+          Use the playback controls to pause or scrub through its two seconds of motion.
+        .player{ data: { gml_player: true } }
+          .player__head
+            %span.player__id Three points, one stroke
+            %span.player__meta{ data: { player_meta: true } } 1 stroke // 3 pts // 2s
+          .player__stage
+            %canvas.player__canvas{ role: 'img', 'aria-label' => 'Example stroke moving right for one second, then down for one second' }
+            %script{ type: 'application/json' }!= { app: 'GML example', up: { x: 0, y: 1 }, strokes: [{ points: [[0.1, 0.2, 0], [0.8, 0.2, 1], [0.8, 0.8, 2]] }] }.to_json
+          .player__transport{ data: { player_controls: true } }
+        %noscript
+          %p
+            Playback needs JavaScript. The three points in the XML describe the whole drawing;
+            the timestamps preserve the motion that a final image cannot show.
 
     %p.docs__source
       = link_to 'Edit this page on GitHub',
         "https://github.com/jamiew/blackbook/blob/main/#{@doc.repo_path}",
         target: '_blank', rel: 'noopener'
+  %nav.docs__nav{ 'aria-label' => 'Documentation' }
+    %p.docs__home= link_to 'GML and docs', docs_path, 'aria-current' => (@doc.slug == 'README' ? 'page' : nil)
+    - sections.each do |key, label|
+      - next if pages[key].blank?
+      %p.docs__section= label
+      %ul
+        - pages[key].each do |page|
+          %li{ class: ('is-current' if page.slug == @doc.slug) }
+            = link_to page.title, page.url_path, 'aria-current' => (page.slug == @doc.slug ? 'page' : nil)

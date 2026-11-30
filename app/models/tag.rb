@@ -280,23 +280,6 @@ class Tag < ApplicationRecord
       strokes: strokes }
   end
 
-  # The stage's shape before the player mounts, so the page does not jump
-  # when it does. Mirrors present() in player.js: the drawing's bounds after
-  # rotation, clamped so a lone stroke cannot become a full screen of black.
-  def stage_ratio
-    points = player_data[:strokes].flat_map { |stroke| stroke[:points] }
-    return 1.333 if points.empty?
-
-    points = points.map { |x, y, _t| [y, 1 - x] } if landscape_capture?
-    xs = points.map(&:first)
-    ys = points.pluck(1)
-    width = xs.max - xs.min
-    height = ys.max - ys.min
-    width = 0.1 if width < 1e-4
-    height = 0.1 if height < 1e-4
-    (width / height).clamp(0.75, 2).round(3)
-  end
-
   # What the player's head shows before JS has repaired the timeline: strokes,
   # points, seconds, and whether the capture was sideways. player.js replaces
   # it with the repaired numbers, in the same shape, so nothing moves.

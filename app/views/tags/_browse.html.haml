@@ -3,10 +3,14 @@
 -# when a cell is clicked. The block is the grid.
 .browse{ data: { browse: true } }
   - if tag
+    - browse_tags = @tags.to_a
+    - browse_index = browse_tags.index(tag)
+    - browse_previous = browse_tags[(browse_index - 1) % browse_tags.length] if browse_index && browse_tags.length > 1
+    - browse_next = browse_tags[(browse_index + 1) % browse_tags.length] if browse_index && browse_tags.length > 1
     .browse__player
-      = render 'tags/player', tag: tag, link: true
+      = render 'tags/player', tag: tag, link: true, browse_previous: browse_previous, browse_next: browse_next
       .browse__actions
-        = link_to 'Open tag →', tag_path(tag), class: 'button button--quiet', data: { browse_open: true }
+        = link_to 'Open tag →', tag_browse_path(tag, @browse_context), class: 'button button--quiet', data: { browse_open: true }
         = link_to 'Download GML', tag_path(tag, format: :gml), class: 'button button--quiet', data: { browse_download: true }
   .browse__grid
     = yield

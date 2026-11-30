@@ -34,8 +34,8 @@ app cards, in the recorder.
 - Cleanup: dead icons, placeholders, the ga.js partial, an unused view and a
   stale spec gone; docs rewritten short.
 - The logo without its tagline (Glif variations were tried and dropped);
-  headlines smaller, in Fraunces italic to match; a quiet front page; prev/next
-  on the browse player, which plays on to the next tag like a slideshow.
+  headlines smaller, in Fraunces italic to match; a quiet front page; explicit
+  previous/next controls that keep the selected tag in place.
   Themes and chrome switches were tried and dropped.
 
 - Curation: Featured contains only hand-picked tags; NYC uses explicit selections
@@ -49,14 +49,24 @@ app cards, in the recorder.
 - The homepage wall tops out at three columns. Featured adds TEMPT1, She and
   ARKIN captures to the original six picks.
 
-- The large player shows the final image below playback, on browse and tag
-  pages. Switching tags replaces the image or hides it when none is attached.
+- Final images sit inside the player as a muted preview. Tap to exchange the
+  image and animation without moving the page.
 - Dedicated tag pages crossfade briefly between drawings where the browser
   supports native page transitions, unless reduced motion is preferred.
 - Tag details sit to the right of the player above 1080px and stack below it
   on smaller screens.
-- Player height follows the viewport, short windows scroll instead of pinning
-  controls offscreen, and navigation and readouts wrap on narrow screens.
+- Player height follows the viewport, not the drawing. The filmstrip stays
+  above it; collection and filtered-data context follow links between tags.
+- Marker, Technical, 3D and Wild offer different views of the same capture.
+  Technical keeps vectors without width ticks; settings open from a gear.
+- A small motion chart explains recorded drawing speed beside the tag details.
+- Docs start with GML, its example player and specifications; the API has its
+  own section. About pairs its introduction with a smaller featured-image collage.
+- Applications list the most-used capture apps first, with archived-tag counts
+  and a new default illustration where no real artwork is available.
+- Thumbnail replays keep a faint finished drawing underneath the moving line.
+- The browser drawing pad fits the viewport; capture-app cards carry their
+  original archive images and have more space around the drawing section.
 - Legacy EyeWriter files replay every drawing section instead of raising 500s.
   The Tempt1 set includes original captures whose account ownership is missing.
 - Unsupported front-page formats return 406 instead of raising a 500.

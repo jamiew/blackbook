@@ -57,7 +57,7 @@ describe HomeController do
       expect(response.body).not_to include('href="/?set=popular"')
     end
 
-    it "supplies the selected tag's final image and hides it for tags without one" do
+    it "supplies the selected tag's final image" do
       pictured = FactoryBot.create(:tag)
       pictured.image.attach(io: StringIO.new('x'), filename: 'still.png', content_type: 'image/png')
       drawing = FactoryBot.create(:tag)
@@ -65,13 +65,18 @@ describe HomeController do
 
       get :index
       html = Nokogiri::HTML(response.body)
-      final = html.at_css('.player__final')
+      final = html.at_css('.player__stage > a.player__final[data-player-final]')
       expect(final.key?('hidden')).to be(false)
       expect(final.at_css('img')['src']).to eq(html.at_css('.tag-card')['data-player-image'])
+      expect(final['href']).to eq(final.at_css('img')['src'])
       expect(html.css('.tag-card').last['data-player-image']).to be_nil
+    end
 
+    it "hides the final image for tags without one" do
+      drawing = FactoryBot.create(:tag)
+      stub_const('Tag::FEATURED', [drawing.id])
       get :index, params: { tag: drawing.id }
-      final = Nokogiri::HTML(response.body).at_css('.player__final')
+      final = Nokogiri::HTML(response.body).at_css('.player__stage > a.player__final[data-player-final]')
       expect(final.key?('hidden')).to be(true)
       expect(final.at_css('img')).to be_nil
     end
@@ -81,7 +86,50 @@ describe HomeController do
       stub_const('Tag::FEATURED', [chosen.id])
       get :index, params: { tag: chosen.id }
       expect(assigns(:tag)).to eq(chosen)
-      expect(response.body).to match(%r{<a[^>]*aria-current="true"[^>]*href="/data/#{chosen.id}"})
+      expect(response.body).to match(%r{<a[^>]*aria-current="true"[^>]*href="/data/#{chosen.id}\?set=featured"})
+    end
+
+    it "keeps an unrelated ?tag selection inside the requested collection" do
+      featured = FactoryBot.create(:tag)
+      unrelated = FactoryBot.create(:tag)
+      stub_const('Tag::FEATURED', [featured.id])
+
+      get :index, params: { tag: unrelated.id }
+
+      expect(assigns(:tag)).to eq(featured)
+      html = response.parsed_body
+      expect(html.at_css('.tag-card')['href']).to eq(tag_path(featured, set: 'featured'))
+      expect(html.at_css('[data-browse-open]')['href']).to eq(tag_path(featured, set: 'featured'))
+    end
+
+    it "keeps only the normalized collection and page on dedicated browsing links" do
+      tags = FactoryBot.create_list(:tag, 31)
+      get :index, params: { set: 'latest', page: 2, app: 'ignored', arbitrary: 'ignored' }
+
+      html = response.parsed_body
+      expect(html.at_css('.tag-card')['href']).to eq(tag_path(tags.first, set: 'latest', page: 2))
+      expect(html.at_css('[data-browse-open]')['href']).to eq(tag_path(tags.first, set: 'latest', page: 2))
+    end
+
+    it "wraps the embedded player's navigation within the displayed grid" do
+      first, second = FactoryBot.create_list(:tag, 2)
+      stub_const('Tag::FEATURED', [first.id, second.id])
+      get :index
+
+      html = response.parsed_body
+      expect(html.at_css('[data-browse-prev]')['href']).to eq(tag_path(second, set: 'featured'))
+      expect(html.at_css('[data-browse-next]')['href']).to eq(tag_path(second, set: 'featured'))
+      expect(html.css('.tag-card').pluck('data-tag-id')).to eq([first.id.to_s, second.id.to_s])
+    end
+
+    it "does not offer embedded grid navigation for a single tag" do
+      only = FactoryBot.create(:tag)
+      stub_const('Tag::FEATURED', [only.id])
+      get :index
+
+      html = response.parsed_body
+      expect(html.at_css('a[data-browse-prev]')).to be_nil
+      expect(html.at_css('a[data-browse-next]')).to be_nil
     end
   end
 

@@ -36,6 +36,7 @@
         .tag-card__body
           %span.tag-card__title= app.name
           %span.tag-card__app= [app.kind_name.presence, app.authors.presence].compact.join(' · ')
+          %span.tag-card__who= pluralize(number_with_delimiter(app.archived_tag_count), 'archived tag')
           - if app.source_url.present?
             %span.tag-card__who Open source
 

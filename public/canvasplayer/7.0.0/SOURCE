@@ -1,0 +1,43 @@
+canvasplayer 7.0.0, vendored verbatim.
+
+Source:  https://github.com/jamiew/canvasplayer
+Commit:  b3d5be814a278b7b2bceed9c9d0e1e9db22da7d7 (2026-09-14)
+         "Make fullscreen controls collapsible"
+Version: package.json at that commit declares 7.0.0.
+Files:   gml.js gml-player.js gml-ui.js gml-ui.css gml-three.js
+         three.module.min.js, byte for byte from that commit.
+License: canvasplayer is public domain, no rights reserved.
+         three.module.min.js is Three.js r160, Copyright 2010-2023
+         Three.js Authors, SPDX-License-Identifier: MIT. Its upstream
+         license header is preserved verbatim; it is not public domain.
+
+Why here and not app/assets: Propshaft fingerprints filenames, which
+breaks the modules' relative imports (`import ... from './gml.js'`).
+Thruster serves public/ in production.
+
+The WebGL renderer imports only ./gml.js and receives the separately
+loaded three.module.min.js namespace as its first constructor argument.
+No CDN, import map, npm installation or build step is needed.
+
+To update:
+  1. Resolve and record the upstream commit and package.json version.
+     In a clean temporary canvasplayer checkout, `node --test test.js`.
+  2. Copy the six files above into public/canvasplayer/<new version>/
+     without editing bytes or license headers, and write a new SOURCE
+     with the commit and SHA-256 digests from the upstream checkout.
+  3. Bump ApplicationHelper#canvasplayer_path and the pinned digests and
+     module contracts in spec/requests/canvasplayer_spec.rb.
+  4. `bundle exec rspec spec/requests/canvasplayer_spec.rb`, then open
+     a tag page and exercise both renderers. Delete the old version
+     directory and remove the temporary upstream checkout.
+
+SHA-256:
+91bc34c3fec6a834f2d1b7bc2033955d407739c0a74b33513bee7453d6efd8d6  gml.js
+dec7a7a3c9d687bdbf686e8f67b48f9d4281518b203ef469ba3d5628d10dc9bd  gml-player.js
+d0cea8bcaab7a9606691ae06d842610356bc44c26335d99ec9250f82ba639621  gml-ui.js
+ced373a3b8c4ac28e5b29bd36d3ab8b372a34ee6da1288c0867d06fd04125ead  gml-ui.css
+8c0f1e5a07ad320489ea84c6052a4605c700dd96fb14a0540a526997e912cef7  gml-three.js
+3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6  three.module.min.js
+
+Edits belong upstream first.
+Local edits: none.

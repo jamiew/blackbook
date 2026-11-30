@@ -1,0 +1,26 @@
+- profile = motion_profile(tag)
+- chart_id = dom_id(tag, :motion)
+%section.motion-profile
+  %h2.motion-profile__title Motion over time
+  - if profile[:speeds].empty?
+    %p.motion-profile__empty Not enough reliable timed points to chart motion.
+  - else
+    - peak = profile[:peak]
+    - scale = peak.positive? ? peak : 1.0
+    %svg.motion-profile__chart{ viewBox: '0 0 288 108', width: '100%', height: 108, role: 'img', 'aria-labelledby': "#{chart_id}-title #{chart_id}-description" }
+      %title{ id: "#{chart_id}-title" } Drawing speed over recorded drawing time
+      %desc{ id: "#{chart_id}-description" }
+        = "Average sampled speed in #{profile[:speeds].length} equal time bins. #{format('%.3g', profile[:seconds])} seconds of valid drawing time; peak bin #{format('%.3g', peak)} drawing diagonals per second. Stroke clocks are independent; pen-up gaps and invalid intervals are omitted."
+      %line{ x1: 8, y1: 78, x2: 280, y2: 78, stroke: 'currentColor', 'stroke-width': 1, opacity: 0.35 }
+      - profile[:speeds].each_with_index do |speed, index|
+        - height = speed / scale * 56
+        %rect.motion-profile__bar{ x: (8 + index * 272.0 / profile[:speeds].length).round(3), y: (78 - height).round(3), width: (272.0 / profile[:speeds].length - 1).round(3), height: height.round(3), fill: 'currentColor' }
+      %text{ x: 8, y: 12, fill: 'currentColor', 'font-size': 10 }
+        = "#{format('%.3g', peak)} diag/s peak"
+      %text{ x: 8, y: 96, fill: 'currentColor', 'font-size': 10 } 0s
+      %text{ x: 280, y: 96, fill: 'currentColor', 'font-size': 10, 'text-anchor': 'end' }
+        = "#{format('%.3g', profile[:seconds])}s drawing time"
+    %p.motion-profile__note Sampled distance in drawing diagonals per second, not physical speed. Time joins valid intervals within strokes; pen-up gaps are omitted and stroke clocks are independent.
+  - if profile[:omitted].positive?
+    %p.motion-profile__warning
+      = "#{pluralize(profile[:omitted], 'interval')} omitted: missing or invalid points, or non-increasing timestamps."

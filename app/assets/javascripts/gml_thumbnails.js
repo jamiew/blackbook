@@ -39,7 +39,7 @@ function mount(canvas) {
     const player = new GmlPlayer(canvas, tag, { loop: false, pad: 0.1, hairline: 1.25 });
     player.setMode('hairline');
     player.setLayer('drips', false);
-    player.setEffect('ghost', false);
+    player.setEffect('ghost', true);
 
     if (reduceMotion) {
       player.seek(player.duration);
@@ -100,6 +100,3 @@ display?.addEventListener('change', () => {
   setDisplay(display.value);
   try { localStorage.setItem(DISPLAY_KEY, display.value); } catch { /* private */ }
 });
-
-// The filmstrip opens with the current tag in view.
-document.querySelector('.strip [aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' });

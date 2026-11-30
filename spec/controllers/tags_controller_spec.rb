@@ -137,6 +137,15 @@ describe TagsController do
       expect(response.body.scan('tag-card__still').size).to eq(1)
     end
 
+    it "carries active filters and normalized pagination into grid links, not arbitrary query params" do
+      tag = FactoryBot.create(:tag, application: 'filtered', user: nil)
+      get :index, params: { app: 'filtered', location: 'ignored', who: 'anon', year: tag.created_at.year,
+                            per_page: 999, arbitrary: 'ignored', has: 'invalid' }
+
+      href = response.parsed_body.at_css('.tag-card')['href']
+      expect(href).to eq(tag_path(tag, app: 'filtered', who: 'anon', year: tag.created_at.year, per_page: 100))
+    end
+
     it "works for a valid user" do
       user = FactoryBot.create(:user)
       get :index, params: { user_id: user.login }
@@ -186,15 +195,21 @@ describe TagsController do
       end
     end
 
-    it "shows the final image outside the playback stage without requiring JavaScript" do
+    it "shows the final image inside the playback stage without requiring JavaScript" do
       @tag.image.attach(io: StringIO.new('x'), filename: 'still.png', content_type: 'image/png')
       get :show, params: { id: @tag.to_param }
       html = Nokogiri::HTML(response.body)
-      final = html.at_css('.player__final')
+      final = html.at_css('.player__stage > a.player__final[data-player-final]')
       expect(final.key?('hidden')).to be(false)
       expect(final.at_css('img')['alt']).to include("tag ##{@tag.id}")
-      expect(final.at_css('a')['href']).to eq(final.at_css('img')['src'])
-      expect(html.at_css('.player__stage img')).to be_nil
+      expect(final['href']).to eq(final.at_css('img')['src'])
+    end
+
+    it "hides the final-image link when the tag has no image" do
+      get :show, params: { id: @tag.id }
+      final = response.parsed_body.at_css('.player__stage > a.player__final[data-player-final]')
+      expect(final.key?('hidden')).to be(true)
+      expect(final.at_css('img')).to be_nil
     end
 
     it "counts a page view, a download and a play, but not a thumbnail or a cache hit" do
@@ -222,16 +237,122 @@ describe TagsController do
       expect(response.body).to match(%r{content="http://test.host/rails/active_storage/[^"]+" property="og:image"})
     end
 
-    it "lines the neighbours up oldest to newest around the tag" do
+    it "lines the neighbours up newest to oldest, matching the data grid" do
       older = @tag
       middle = FactoryBot.create(:tag)
       newer = FactoryBot.create(:tag)
       get :show, params: { id: middle.id }
-      expect(assigns(:strip)).to eq([older, middle, newer])
-      expect(assigns(:prev)).to eq(older)
-      expect(assigns(:next)).to eq(newer)
-      expect(response.body).to match(%r{data-key="ArrowLeft"[^>]*href="/data/#{older.id}"})
+      expect(assigns(:strip)).to eq([newer, middle, older])
+      expect(assigns(:prev)).to eq(newer)
+      expect(assigns(:next)).to eq(older)
+      expect(response.body).to match(%r{data-key="ArrowLeft"[^>]*href="/data/#{newer.id}"})
       expect(response.body.scan(/<a[^>]*aria-current="page"[^>]*class="strip__cell"/).size).to eq(1)
+    end
+
+    %w[featured nyc].each do |set|
+      context "when browsing #{set}" do
+        let(:first) { FactoryBot.create(:tag) }
+        let(:last) { FactoryBot.create(:tag) }
+
+        before do
+          FactoryBot.create(:tag)
+          stub_const("Tag::#{set.upcase}", [first.id, @tag.id, last.id])
+        end
+
+        it "follows the curated order" do
+          get :show, params: { id: @tag.id, set: set, page: 2, who: 'anon', arbitrary: 'ignored' }
+          expect(assigns(:strip)).to eq([first, @tag, last])
+          expect(assigns(:prev)).to eq(first)
+          expect(assigns(:next)).to eq(last)
+        end
+
+        it "retains only the collection and page in navigation links" do
+          get :show, params: { id: @tag.id, set: set, page: 2, who: 'anon', arbitrary: 'ignored' }
+          html = response.parsed_body
+          expect(html.at_css('[data-key="ArrowLeft"]')['href']).to eq(tag_path(first, set: set, page: 2))
+          expect(html.at_css('[data-key="ArrowRight"]')['href']).to eq(tag_path(last, set: set, page: 2))
+          expect(html.css('.strip__cell').pluck('href')).to eq(
+            [first, @tag, last].map { |tag| tag_path(tag, set: set, page: 2) }
+          )
+          expect(html.at_css('.strip__back')['href']).to eq(root_path(set: set, page: 2))
+        end
+
+        it "stops at the collection boundaries" do
+          get :show, params: { id: first.id, set: set }
+          expect(assigns(:prev)).to be_nil
+          expect(assigns(:next)).to eq(@tag)
+          get :show, params: { id: last.id, set: set }
+          expect(assigns(:prev)).to eq(@tag)
+          expect(assigns(:next)).to be_nil
+        end
+      end
+    end
+
+    %w[tempt1 latest].each do |set|
+      it "retains #{set}'s timestamp order with an id tie-breaker" do
+        time = Time.zone.local(2010, 1, 1)
+        oldest = FactoryBot.create(:tag, created_at: time - 1.day, remote_image: 'legacy.png')
+        middle = FactoryBot.create(:tag, created_at: time, remote_image: 'legacy.png')
+        newest = FactoryBot.create(:tag, created_at: time, remote_image: 'legacy.png')
+        get :show, params: { id: middle.id, set: set }
+
+        expect(assigns(:prev)).to eq(newest)
+        expect(assigns(:next)).to eq(oldest)
+        expect(assigns(:strip)).to include(newest, middle, oldest)
+        expect(assigns(:strip)).not_to include(@tag) if set == 'tempt1'
+      end
+    end
+
+    it "keeps search and chip filters on neighbours and the back link" do
+      time = Time.zone.local(2010, 1, 1)
+      older = FactoryBot.create(:tag, application: 'filtered', user: nil, created_at: time)
+      current = FactoryBot.create(:tag, application: 'filtered', user: nil, created_at: time + 1.day)
+      FactoryBot.create(:tag, application: 'other', user: nil, created_at: time + 2.days)
+      FactoryBot.create(:tag, application: 'filtered', created_at: time + 3.days)
+      context = { app: 'filtered', who: 'anon', year: 2010, page: 3, per_page: 20 }
+      get :show, params: context.merge(id: current.id, arbitrary: 'ignored')
+
+      expect(assigns(:strip)).to eq([current, older])
+      expect(assigns(:prev)).to be_nil
+      expect(assigns(:next)).to eq(older)
+      html = response.parsed_body
+      expect(html.at_css('[data-key="ArrowRight"]')['href']).to eq(tag_path(older, context))
+      expect(html.at_css('.strip__back')['href']).to eq(tags_path(context))
+    end
+
+    it "drops invalid and unrelated collection contexts" do
+      other = FactoryBot.create(:tag)
+      stub_const('Tag::FEATURED', [other.id])
+      %w[bogus featured].each do |set|
+        get :show, params: { id: @tag.id, set: set }
+        html = response.parsed_body
+        expect(html.at_css('.strip__back')['href']).to eq(tags_path)
+        expect(html.css('.strip__cell').pluck('href')).to all(match(%r{\A/data/\d+\z}))
+      end
+    end
+
+    it "drops filter context when the requested tag does not belong to it" do
+      get :show, params: { id: @tag.id, app: 'unrelated', who: 'anon' }
+      html = response.parsed_body
+      expect(html.at_css('.strip__back')['href']).to eq(tags_path)
+      expect(html.at_css('.strip__cell')['href']).to eq(tag_path(@tag))
+    end
+
+    it "skips missing curated picks without inventing archive neighbours" do
+      other = FactoryBot.create(:tag)
+      stub_const('Tag::NYC', [other.id + 100, other.id, @tag.id + 100, @tag.id])
+      get :show, params: { id: other.id, set: 'nyc' }
+
+      expect(assigns(:strip)).to eq([other, @tag])
+      expect(assigns(:prev)).to be_nil
+      expect(assigns(:next)).to eq(@tag)
+    end
+
+    it "limits timestamp neighbours to eight on each side" do
+      time = Time.zone.local(2010, 1, 1)
+      tags = Array.new(19) { |index| FactoryBot.create(:tag, created_at: time + index.days) }
+      get :show, params: { id: tags[9].id, set: 'latest' }
+      expect(assigns(:strip)).to eq(tags[1..17].reverse)
     end
 
     it "gives every cell its preview payload" do

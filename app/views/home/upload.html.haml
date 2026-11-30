@@ -10,31 +10,40 @@
   %h2 Apps that capture GML
   %span.meta= link_to 'Everything that reads or writes GML →', visualizations_path
 
+-# Application artwork from the public archive: https://000000book.com/apps (entries 16, 2, 10, 5).
 .specs.upload-apps
   .specs__row
     %span.specs__key iPhone
     %span.specs__value
-      %strong Fat Tag Graffiti, Katsu Edition
+      %strong
+        = image_tag '/images/apps/fat-tag.jpg', alt: '', width: 48, height: 48, class: 'upload-apps__icon'
+        Fat Tag Graffiti, Katsu Edition
       By Theo Watson and F.A.T. Lab. Draw with a finger, drips from the accelerometer, and it uploads the GML
       and a screenshot straight here. It has not been updated in years, so check it still installs.
       = link_to 'App Store ↗', 'https://apps.apple.com/us/app/fat-tag-graffiti-katsu-edition/id349044241', class: 'button button--quiet', rel: 'noopener', target: '_blank'
   .specs__row
     %span.specs__key iPhone
     %span.specs__value
-      %strong DustTag
+      %strong
+        = image_tag '/images/apps/dusttag.png', alt: '', width: 48, height: 48, class: 'upload-apps__icon'
+        DustTag
       Graffiti Analysis for the phone, by Evan Roth and Chris Sugrue. Long gone from the store; its tags
       are a large part of this archive.
       = link_to 'About DustTag ↗', 'http://graffitianalysis.com/iphone/', class: 'button button--quiet', rel: 'noopener', target: '_blank'
   .specs__row
     %span.specs__key Desktop
     %span.specs__value
-      %strong Graffiti Analysis
+      %strong
+        = image_tag '/images/apps/graffiti-analysis.jpg', alt: '', width: 48, height: 48, class: 'upload-apps__icon'
+        Graffiti Analysis
       A marker with a light in it, tracked by a webcam. The original, for Mac and Windows.
       = link_to 'Downloads ↗', 'http://graffitianalysis.com/downloads/', class: 'button button--quiet', rel: 'noopener', target: '_blank'
   .specs__row
     %span.specs__key Build it
     %span.specs__value
-      %strong EyeWriter
+      %strong
+        = image_tag '/images/apps/eyewriter.jpg', alt: '', width: 48, height: 48, class: 'upload-apps__icon'
+        EyeWriter
       Open-source eye tracking that writes GML. Hardware plans and code on GitHub.
       = link_to 'GitHub ↗', 'https://github.com/eyewriter/eyewriter', class: 'button button--quiet', rel: 'noopener', target: '_blank'
   .specs__row

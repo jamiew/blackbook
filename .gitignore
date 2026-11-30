@@ -11,7 +11,7 @@ db/*.sqlite3
 log/*
 !log/.keep
 tmp
-canvasplayer
+/canvasplayer
 config/master.key
 public/assets
 public/system

@@ -111,7 +111,7 @@ RSpec.describe 'search, social and agents' do
       expect(elements.map { |item| item['position'] }).to eq((offset + 1..offset + members.size).to_a)
       expect(elements.map { |item| item.dig('item', 'url') }).to eq(paths.map { |path| "http://www.example.com#{path}" })
       expect(elements.map { |item| item.dig('item', 'name') }).to eq(members.map { |tag| "Tag ##{tag.id}" })
-      expect(html.css('.tag-grid a.tag-card').map { |node| node['href'] }).to eq(paths)
+      expect(html.css('.tag-grid a.tag-card').map { |node| URI.parse(node['href']).path }).to eq(paths)
       next if page == 2
 
       next_page = URI.parse(html.at_css('a[rel="next"]')['href'])
