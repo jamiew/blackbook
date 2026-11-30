@@ -1,12 +1,18 @@
 class HomeController < ApplicationController
   def index
     @set = params[:set].presence_in(Tag::SETS.keys) || 'featured'
-    @tags = curated_tags(@set)
+    @page = pagination_params.first
+    @tags = Tag.curated(@set).with_attached_image.includes(:user).paginate(page: @page, per_page: 30)
+    @set_title = Tag::SETS.fetch(@set)
+    @set_description = Tag::SET_DESCRIPTIONS.fetch(@set)
+    @set_description += " Page #{@page}." if @page > 1
+    @canonical_url = root_url(set: (@set unless @set == 'featured'), page: (@page if @page > 1))
+    @noindex = @page > 1 && @tags.empty?
     # The browse layout plays one tag beside the grid: ?tag=id, or the first.
     @tag = (params[:tag].present? && Tag.find_by(id: params[:tag])) || @tags.first
     @browse = true
     @quiet = true
-    set_page_title("#000000book - an open database for Graffiti Markup Language (GML) files", false)
+    set_page_title("#{@set_title} graffiti · GML archive")
   end
 
   def activity
@@ -14,17 +20,6 @@ class HomeController < ApplicationController
     @notifications = Notification.displayable.paginate(page: @page, per_page: @per_page).order(id: :desc)
                                  .includes(:subject)
     set_page_title "Activity"
-  end
-
-  # Thirty from the set. Featured is canvasplayer's picks in their own order,
-  # then the newest to fill the grid: stale by design, a front page that
-  # previews well beats one that changes every hour.
-  def curated_tags(set)
-    scope = Tag.with_attached_image.includes(:user)
-    return Tag.curated(set).merge(scope).limit(30).to_a unless set == 'featured'
-
-    featured = scope.where(id: Tag::FEATURED).index_by(&:id).values_at(*Tag::FEATURED).compact
-    (featured + scope.order(created_at: :desc).limit(30).to_a).uniq.first(30)
   end
 
   def upload

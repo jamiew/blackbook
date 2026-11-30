@@ -293,16 +293,19 @@ RSpec.describe Tag, type: :model do
   end
 
   describe '.curated' do
-    it 'finds New York by location or keyword, and orders popular by views' do
-      brooklyn = FactoryBot.create(:tag, location: 'Brooklyn, NY')
-      tagged = FactoryBot.create(:tag, gml_keywords: 'nyc,handstyle')
-      elsewhere = FactoryBot.create(:tag, location: 'Berlin')
-      expect(described_class.curated('nyc')).to contain_exactly(brooklyn, tagged)
+    it 'keeps NYC membership and order independent of upload metadata' do
+      first = FactoryBot.create(:tag)
+      second = FactoryBot.create(:tag)
+      FactoryBot.create(:tag, location: 'NYC', gml_keywords: 'nyc')
+      stub_const('Tag::NYC', [second.id, first.id])
+      expect(described_class.curated('nyc').to_a).to eq([second, first])
+    end
 
-      elsewhere.count_view!
-      elsewhere.count_view!
-      brooklyn.count_view!
-      expect(described_class.curated('popular').to_a).to eq([elsewhere, brooklyn])
+    it 'includes the TEMPT1 archive account, not unrelated EyeWriter or keyword uploads' do
+      artist = FactoryBot.create(:user, login: 'tempt1')
+      drawing = FactoryBot.create(:tag, user: artist)
+      FactoryBot.create(:tag, application: 'EyeWriter', author: 'Tempt1', gml_keywords: 'tempt')
+      expect(described_class.curated('tempt1')).to contain_exactly(drawing)
     end
   end
 

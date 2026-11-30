@@ -58,22 +58,24 @@ class Tag < ApplicationRecord
   # Katsu, Jesus Saves, Seen, Hell, hello world, 404. Stale by design.
   FEATURED = [161, 158, 1399, 818, 147, 842].freeze
 
-  # The front page's sets, in tab order. Featured is ordered by hand in
-  # HomeController; the rest are relations.
-  SETS = { 'featured' => 'Featured', 'tempt1' => 'Tempt1', 'nyc' => 'NYC', 'latest' => 'Latest',
-           'popular' => 'Popular' }.freeze
+  # Explicit selections stay independent of inconsistent upload metadata.
+  NYC = [161, 158, 1399].freeze # KATSU, Jesus Saves, SEEN.
+  SETS = { 'featured' => 'Featured', 'tempt1' => 'Tempt1', 'nyc' => 'NYC', 'latest' => 'Latest' }.freeze
+  SET_DESCRIPTIONS = {
+    'featured' => 'Hand-picked graffiti from the GML archive. Replay each drawing or download its original motion data.',
+    'tempt1' => 'Drawings from TEMPT1’s archive account, including recovered EyeWriter work. Replay the tags and download their GML files.',
+    'nyc' => 'Selected tags by New York writers KATSU, Jesus Saves and SEEN, captured with Graffiti Analysis. Replay and download the original GML.',
+    'latest' => 'The latest uploads to the GML archive, newest first. Browse every page, replay the drawings and download their motion data.'
+  }.freeze
 
   def self.curated(name)
     case name
-    when 'tempt1'
-      where("application LIKE '%eyewriter%' OR gml_application LIKE '%eyewriter%' " \
-            "OR gml_keywords LIKE '%tempt%' OR author LIKE '%tempt%'").order(created_at: :desc, id: :desc)
+    when 'featured'
+      in_order_of(:id, FEATURED)
     when 'nyc'
-      places = ['new york', 'nyc', 'brooklyn', 'queens', 'bronx', 'manhattan', 'harlem', 'staten island']
-      where((places.map { |place| "location LIKE '%#{place}%'" } + ["gml_keywords LIKE '%nyc%'"]).join(' OR '))
-        .order(created_at: :desc, id: :desc)
-    when 'popular'
-      where('views_count > 0').order(views_count: :desc, created_at: :desc)
+      in_order_of(:id, NYC)
+    when 'tempt1'
+      where(user_id: User.where(login: 'tempt1').select(:id)).order(created_at: :desc, id: :desc)
     else
       order(created_at: :desc, id: :desc)
     end

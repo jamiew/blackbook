@@ -167,6 +167,17 @@ describe TagsController do
       expect(response.body).to match(/Tag ##{@tag.id}/)
     end
 
+    it "shows the final image outside the playback stage without requiring JavaScript" do
+      @tag.image.attach(io: StringIO.new('x'), filename: 'still.png', content_type: 'image/png')
+      get :show, params: { id: @tag.to_param }
+      html = Nokogiri::HTML(response.body)
+      final = html.at_css('.player__final')
+      expect(final.key?('hidden')).to be(false)
+      expect(final.at_css('img')['alt']).to include("tag ##{@tag.id}")
+      expect(final.at_css('a')['href']).to eq(final.at_css('img')['src'])
+      expect(html.at_css('.player__stage img')).to be_nil
+    end
+
     it "counts a page view, a download and a play, but not a thumbnail or a cache hit" do
       get :show, params: { id: @tag.to_param }
       get :show, params: { id: @tag.to_param, format: 'gml' }

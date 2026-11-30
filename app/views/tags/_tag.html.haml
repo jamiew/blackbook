@@ -2,7 +2,8 @@
 -# it scrolls into view (gml_thumbnails.js); the still is the capture app's
 -# upload, when there was one. Which shows is the grid's display mode, set on
 -# <html> by the dropdown on /data. Without JS the still shows.
-%a.tag-card{ href: tag_path(tag), 'aria-current' => (local_assigns[:current] == tag ? 'true' : nil) }
+- player_image = tag_thumbnail_url(tag, :large) if local_assigns.key?(:current) && tag.image.attached?
+%a.tag-card{ href: tag_path(tag), 'aria-current' => (local_assigns[:current] == tag ? 'true' : nil), data: { player_image: player_image } }
   .tag-card__frame
     %span.tag-card__id= "##{tag.id}"
     .tag-card__drawing

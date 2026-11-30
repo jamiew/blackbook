@@ -3,9 +3,8 @@
  *
  * The engine and the controls are canvasplayer's, vendored verbatim under
  * public/canvasplayer (see SOURCE there). What is blackbook's lives here:
- * mounting on [data-gml-player], the pane top right of the stage with the
- * looks and the live/still switch, what a visitor's browser remembers, and
- * the page's keys.
+ * mounting on [data-gml-player], the looks pane, the final image beside
+ * playback, what a visitor's browser remembers, and the page's keys.
  *
  * Loaded as a module. The version directory comes from the layout's meta tag,
  * so a bump is one line in the helper.
@@ -159,16 +158,6 @@ function mount(root) {
     store(STORE_KEY, JSON.stringify({ ...currentLook(player), pane: !pane.hidden }));
   }
 
-  // The still the capture app uploaded, if there is one, over the canvas.
-  const still = root.querySelector('.player__still');
-
-  function showStill(on) {
-    still.hidden = !on;
-    if (on) player.pause();
-    else if (!reduceMotion) player.play();
-    build();
-  }
-
   // gml-ui's switches read their state once, when built, so the pane is
   // rebuilt whenever something changes it from outside a switch.
   function build() {
@@ -177,13 +166,6 @@ function mount(root) {
       chip.setAttribute('aria-pressed', String(sameLook(LOOKS[chip.dataset.look], now)));
     });
     pane.innerHTML = '';
-    if (still) {
-      const live = button('Live', () => showStill(false));
-      const image = button('Still', () => showStill(true));
-      live.setAttribute('aria-pressed', String(still.hidden));
-      image.setAttribute('aria-pressed', String(!still.hidden));
-      pane.append(row('Source', [live, image], true));
-    }
     pane.append(row('Look', Object.keys(LOOKS).map(name => button(name, () => {
       apply(player, LOOKS[name]);
       build();
@@ -265,6 +247,22 @@ if (browse && browseRoot?.player) {
       document.querySelectorAll('[data-browse-download]').forEach(a => a.setAttribute('href', `${href}.gml`));
       cards().forEach(other => other.removeAttribute('aria-current'));
       card.setAttribute('aria-current', 'true');
+      const final = browseRoot.querySelector('[data-player-final]');
+      const finalLink = final.querySelector('[data-player-final-link]');
+      const imageSrc = card.dataset.playerImage;
+      final.hidden = !imageSrc;
+      if (imageSrc) {
+        const image = finalLink.querySelector('img') || document.createElement('img');
+        image.alt = `Open final image of tag #${data.id}`;
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.src = imageSrc;
+        finalLink.href = imageSrc;
+        finalLink.replaceChildren(image);
+      } else {
+        finalLink.removeAttribute('href');
+        finalLink.replaceChildren();
+      }
 
       if (push) {
         const url = new URL(location);
@@ -332,7 +330,7 @@ if (browse && browseRoot?.player) {
 // buttons that space would already press, are left alone.
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (event.target.closest('input, textarea, select, button, a, [contenteditable]')) return;
+  if (event.target.closest('input, textarea, select, button, a, summary, [contenteditable]')) return;
 
   if (event.key === ' ') {
     const player = document.querySelector('[data-gml-player]')?.player;

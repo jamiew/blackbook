@@ -9,17 +9,17 @@ describe HomeController do
 
   it "/ works" do
     get :index
-    expect(response.body).to include('an open database for Graffiti Markup Language')
+    expect(response.body).to include('Graffiti, captured in motion.')
     expect(response).to be_successful
   end
 
   describe "the front page" do
-    it "leads with the featured tags, then the newest, and plays the first" do
+    it "shows only the featured tags in their selected order and plays the first" do
       older = FactoryBot.create(:tag)
-      newest = FactoryBot.create(:tag)
+      FactoryBot.create(:tag)
       stub_const('Tag::FEATURED', [older.id])
       get :index
-      expect(assigns(:tags).first(2)).to eq([older, newest])
+      expect(assigns(:tags).to_a).to eq([older])
       expect(assigns(:tag)).to eq(older)
       expect(response.body).to include('class="browse"')
       expect(response.body).to include('data-preview="/data/')
@@ -28,8 +28,9 @@ describe HomeController do
 
     it "serves the set the tab asks for, and falls back to featured" do # rubocop:disable RSpec/MultipleExpectations
       stub_const('Tag::FEATURED', [])
-      old = FactoryBot.create(:tag, location: 'Queens, NY')
-      new = FactoryBot.create(:tag, application: 'EyeWriter')
+      old = FactoryBot.create(:tag)
+      new = FactoryBot.create(:tag, user: FactoryBot.create(:user, login: 'tempt1'))
+      stub_const('Tag::NYC', [old.id])
       get :index, params: { set: 'latest' }
       expect(assigns(:tags).first(2)).to eq([new, old])
       get :index, params: { set: 'nyc' }
@@ -39,13 +40,31 @@ describe HomeController do
       get :index, params: { set: 'bogus' }
       expect(assigns(:set)).to eq('featured')
       expect(response.body).to include('<a aria-current="page" href="/">Featured</a>')
-      expect(response.body).to include('href="/?set=popular"')
+      expect(response.body).not_to include('href="/?set=popular"')
+    end
+
+    it "supplies the selected tag's final image and hides it for tags without one" do
+      pictured = FactoryBot.create(:tag)
+      pictured.image.attach(io: StringIO.new('x'), filename: 'still.png', content_type: 'image/png')
+      drawing = FactoryBot.create(:tag)
+      stub_const('Tag::FEATURED', [pictured.id, drawing.id])
+
+      get :index
+      html = Nokogiri::HTML(response.body)
+      final = html.at_css('.player__final')
+      expect(final.key?('hidden')).to be(false)
+      expect(final.at_css('img')['src']).to eq(html.at_css('.tag-card')['data-player-image'])
+      expect(html.css('.tag-card').last['data-player-image']).to be_nil
+
+      get :index, params: { tag: drawing.id }
+      final = Nokogiri::HTML(response.body).at_css('.player__final')
+      expect(final.key?('hidden')).to be(true)
+      expect(final.at_css('img')).to be_nil
     end
 
     it "plays the tag ?tag= asks for" do
-      FactoryBot.create(:tag)
       chosen = FactoryBot.create(:tag)
-      stub_const('Tag::FEATURED', [])
+      stub_const('Tag::FEATURED', [chosen.id])
       get :index, params: { tag: chosen.id }
       expect(assigns(:tag)).to eq(chosen)
       expect(response.body).to match(%r{<a[^>]*aria-current="true"[^>]*href="/data/#{chosen.id}"})

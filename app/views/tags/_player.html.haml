@@ -19,14 +19,15 @@
     %span.player__meta{ data: { player_meta: true } }= tag.readout
   .player__stage{ style: "aspect-ratio: #{tag.stage_ratio}" }
     %canvas.player__canvas{ role: 'img', 'aria-label' => "Playback of tag ##{tag.id}" }
-    - if tag.image.attached?
-      - still = tag_thumbnail_url(tag, :large)
-      -# The still the capture app uploaded, for the pane's live/still switch.
-      = image_tag still, alt: "Still of tag ##{tag.id}", class: 'player__still', hidden: true, loading: 'lazy'
-      %noscript
-        = image_tag still, alt: "Tag ##{tag.id}"
     -# Escaped by ActiveSupport's JSON encoder, so `</script>` cannot break out.
     %script{ type: 'application/json' }!= tag.player_data.to_json
   .player__transport{ data: { player_controls: true } }
+  %figure.player__final{ hidden: !tag.image.attached?, data: { player_final: true } }
+    %a{ href: (tag_thumbnail_url(tag, :large) if tag.image.attached?), data: { player_final_link: true } }
+      - if tag.image.attached?
+        = image_tag tag_thumbnail_url(tag, :large), alt: "Open final image of tag ##{tag.id}", loading: 'lazy', decoding: 'async'
+    %figcaption
+      %strong Final image
+      %span Open image to inspect
   - if strip.present?
     = render 'tags/filmstrip', tags: strip, current: tag, older: local_assigns[:prev], newer: local_assigns[:next]

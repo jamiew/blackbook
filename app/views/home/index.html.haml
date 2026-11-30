@@ -1,29 +1,49 @@
 = auto_discovery_link_tag(:rss, { format: :rss, controller: 'tags', action: 'index' }, title: '#000000book: Latest Tags')
+- content_for :description, @set_description
+- content_for :structured_data, json_ld(collection_structured_data)
 
 .lede.lede--home
   %div
-    %h1.lede__title An open database for Graffiti Markup Language (.gml) files
+    %h1.lede__title Graffiti, captured in motion.
     %p.page__lede
-      Every tag is a #{link_to 'GML', 'http://fffff.at/gml-week-graffiti-markup-language/'} file:
-      the writer's hand as coordinates and timestamps, replayable by anyone.
-  .actions
-    = link_to 'View all data →', tags_path, class: 'button'
-    - if current_user
-      = link_to '+ Upload GML', new_tag_path, class: 'button button--solid'
-    - else
-      = link_to 'Create an account', signup_path, class: 'button button--solid'
+      An open archive of #{link_to 'Graffiti Markup Language (GML)', docs_path} files.
 
-%nav.tabs{ 'aria-label' => 'Sets' }
-  - Tag::SETS.each do |key, label|
-    = link_to label, root_path(set: (key unless key == 'featured')), 'aria-current' => (key == @set ? 'page' : nil)
+.sets-nav
+  %nav.tabs{ 'aria-label' => 'Featured sets' }
+    - Tag::SETS.except('latest').each do |key, label|
+      = link_to label, root_path(set: (key unless key == 'featured')), 'aria-current' => (key == @set ? 'page' : nil)
+  %nav.tabs{ 'aria-label' => 'Archive feeds' }
+    = link_to 'Latest uploads', root_path(set: 'latest'), 'aria-current' => (@set == 'latest' ? 'page' : nil)
+    = link_to 'All data →', tags_path
 
-- if @tag.blank?
-  %p.page__lede Nothing here yet.
+.collection-head
+  %h2= @set_title
+  %span.meta
+    = pluralize(number_with_delimiter(@tags.total_entries), 'tag')
+    - if @tags.total_pages > 1
+      = "// page #{@page} of #{@tags.total_pages}"
+  %details.collection-info
+    %summary About this set
+    %p= @set_description
+    - if @set == 'nyc'
+      %p
+        Selected from the archive’s original Graffiti Analysis captures, not location labels.
+        = link_to 'About Graffiti Analysis', 'https://www.evan-roth.com/~/works/graffiti-analysis/'
+    - elsif @set == 'tempt1'
+      %p= link_to 'TEMPT1 archive sources', 'https://github.com/jamiew/tempt1-archive'
+
+- if @tags.empty?
+  %p.page__lede No tags on this page.
+  - if @page > 1
+    = link_to 'Back to the first page', root_path(set: (@set unless @set == 'featured'))
 - else
   = render layout: 'tags/browse', locals: { tag: @tag } do
-    .section-head
-      %h2 Featured and recent
-      %span.meta== #{@tags.size} shown / #{number_with_delimiter(archive_total)} archived
     .tag-grid
       = render partial: 'tags/tag', collection: @tags, as: :tag, locals: { current: @tag }
-    %p{ style: 'margin-top: 20px' }= link_to 'View all data →', tags_path, class: 'button'
+    - if @tags.total_pages > 1
+      %nav.collection-pagination{ 'aria-label' => "#{@set_title} pagination" }
+        - if @tags.previous_page
+          = link_to '← Previous', root_path(set: (@set unless @set == 'featured'), page: (@tags.previous_page unless @tags.previous_page == 1)), rel: 'prev', class: 'button', 'aria-label' => 'Previous page'
+        %span.meta= "Page #{@page} of #{@tags.total_pages}"
+        - if @tags.next_page
+          = link_to 'Next →', root_path(set: (@set unless @set == 'featured'), page: @tags.next_page), rel: 'next', class: 'button', 'aria-label' => 'Next page'

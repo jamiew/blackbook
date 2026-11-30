@@ -3,6 +3,22 @@
 module SeoHelper
   PUBLISHER = { '@id' => 'https://fffff.at/#org' }.freeze
 
+  def collection_structured_data
+    {
+      '@context' => 'https://schema.org', '@type' => 'CollectionPage',
+      'name' => @set_title, 'description' => @set_description, 'url' => @canonical_url,
+      'mainEntity' => {
+        '@type' => 'ItemList', 'numberOfItems' => @tags.total_entries,
+        'itemListElement' => @tags.each_with_index.map do |tag, index|
+          {
+            '@type' => 'ListItem', 'position' => (@page - 1) * @tags.per_page + index + 1,
+            'item' => { '@type' => 'CreativeWork', 'name' => "Tag ##{tag.id}", 'url' => tag_url(tag) }
+          }
+        end
+      }
+    }
+  end
+
   def tag_structured_data(tag)
     still = content_for(:og_image).presence
     {

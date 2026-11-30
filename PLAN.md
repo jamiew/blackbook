@@ -38,13 +38,22 @@ app cards, in the recorder.
   on the browse player, which plays on to the next tag like a slideshow.
   Themes and chrome switches were tried and dropped.
 
-- Curation: the front page has sets as tabs (Featured, Tempt1, NYC, Latest,
-  Popular); `views_count` on tags, counted when the page, file or player
-  payload loads; `/data` is the grid alone, with a display dropdown for tags
-  that have a still: drawing, still, still with drawing over, picture in
-  picture, still on hover. Seeds attach no stills; generate a few by hand.
+- Curation: Featured contains only hand-picked tags; NYC uses explicit selections
+  of KATSU, Jesus Saves and SEEN. TEMPT1 follows the artist’s archive account,
+  not all EyeWriter uploads. Latest is separate; Popular is removed.
+- Sets have page links, their own totals, canonical URLs and structured data.
+  The home intro is shorter, the duplicate signup action is gone, and browse
+  tiles have a 20% larger minimum width.
+
+- The large player shows the final image below playback, on browse and tag
+  pages. Switching tags replaces the image or hides it when none is attached.
 
 ## Next
+
+- [ ] Review more writer captures against [Evan Roth’s archive](https://www.evan-roth.com/~/works/graffiti-analysis/)
+      and its [original project site](https://archive.evan-roth.com/www/sites/graffitianalysis.com/).
+      Roth documents SEEN, TWIST, AMAZE, KETONE, JONONE and KATSU.
+      Confirm file provenance and reuse terms before importing new work.
 
 - [ ] `./script/rehearse-migrations.sh` for `add_views_count_to_tags` too.
 

@@ -395,16 +395,14 @@ td a { padding: 4px 0; }
 }
 .player__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-/* The uploaded still, shown over the canvas by the pane's source switch. */
-.player__still {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  background: var(--ground);
-}
+/* Keep the final image visible without covering or stopping the drawing. */
+.player__final { display: flex; align-items: center; gap: 16px; padding: 12px 14px; margin: 0; border-top: var(--rule); }
+.player__final[hidden] { display: none; }
+.player__final > a { display: block; flex: 0 0 128px; border: var(--rule); }
+.player__final img { width: 128px; height: 96px; object-fit: contain; background: var(--ground); }
+.player__final figcaption { display: grid; gap: 6px; font-family: var(--mono); font-size: var(--meta-size); }
+.player__final strong { font-weight: 500; text-transform: uppercase; letter-spacing: var(--meta-tracking); }
+.player__final figcaption span { color: var(--dim); }
 
 /* Shown by player.js when a tag has no usable stroke data. */
 .player[data-error] .player__stage::after {
@@ -624,6 +622,19 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 .tabs a:hover { color: var(--ink); }
 .tabs a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
 
+.sets-nav { display: flex; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; border-bottom: var(--rule); margin-bottom: 14px; }
+.sets-nav .tabs { margin: 0; border: 0; }
+.sets-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.collection-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
+.collection-head h2 { font-size: 1.2rem; margin: 0; }
+.collection-info { color: var(--dim); }
+.collection-info[open] { flex-basis: 100%; }
+.collection-info summary { cursor: pointer; width: fit-content; min-height: 44px; display: list-item; align-content: center; font-family: var(--mono); font-size: var(--meta-size); }
+.collection-info summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.collection-info p { max-width: 75ch; margin: 0 0 8px; }
+.collection-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.collection-pagination a { min-height: 44px; }
+
 /* --- chips -------------------------------------------------------------- */
 /* Filters that combine. The active ones are lit. */
 
@@ -643,20 +654,19 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 
 /* --- home --------------------------------------------------------------- */
 
-/* One line on what this is. On the front page it sits above the browse
-   layout, words left and actions right. */
+/* Keep the introduction short so the drawings stay above the fold. */
 .lede { padding: 28px 0 8px; max-width: 60ch; }
 .lede--home {
   max-width: none;
-  padding: 0 0 24px;
+  padding: 0 0 12px;
   display: flex;
-  align-items: flex-end;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 24px;
+  gap: 12px;
   flex-wrap: wrap;
 }
-.lede--home > div { max-width: 60ch; }
-.lede--home .actions { margin: 0; }
+.lede--home > div, .lede--home .page__lede { max-width: none; }
+.lede.lede--home .page__lede { margin-bottom: 0; }
 .lede__title { font-size: 1.4rem; margin-bottom: 8px; }
 .lede .page__lede { margin-bottom: 14px; }
 
@@ -766,7 +776,7 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 }
 .browse__player { position: sticky; top: 16px; }
 .browse__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.browse .tag-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.browse .tag-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 204px), 1fr)); }
 
 /* The cell whose tag is playing. */
 .tag-card[aria-current] { outline: 1px solid var(--accent); outline-offset: -1px; }

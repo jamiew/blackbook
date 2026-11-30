@@ -41,6 +41,96 @@ RSpec.describe 'search, social and agents' do
     expect(response.body).to include('"@type":"SoftwareApplication"')
   end
 
+  it 'gives each collection and page distinct metadata matching its structured data' do
+    pages = ['/', '/?set=tempt1', '/?set=nyc', '/?set=latest', '/?page=2&set=latest']
+    titles = []
+    descriptions = []
+
+    pages.each do |path|
+      get path
+      expect(response).to have_http_status(:ok), path
+      html = Nokogiri::HTML(response.body)
+      title = html.at_css('title').text
+      description = html.at_css('meta[name="description"]')['content']
+      canonical = "http://www.example.com#{path}"
+      collection = html.css('script[type="application/ld+json"]').map { |node| JSON.parse(node.text) }
+                       .find { |data| data['@type'] == 'CollectionPage' }
+
+      expect(html.at_css('link[rel="canonical"]')['href']).to eq(canonical)
+      expect(html.at_css('meta[property="og:url"]')['content']).to eq(canonical)
+      expect(html.at_css('meta[property="og:title"]')['content']).to eq(title)
+      expect(html.at_css('meta[property="og:description"]')['content']).to eq(description)
+      expect(description.length).to be_between(50, 170)
+      expect(collection).to include('url' => canonical, 'description' => description)
+      expect(collection['name']).to be_present
+      expect(title).to include(collection['name'])
+      titles << title
+      descriptions << description
+    end
+
+    expect(titles.uniq.size).to eq(pages.size)
+    expect(descriptions.uniq.size).to eq(pages.size)
+  end
+
+  it 'normalizes collection canonicals without selection or tracking parameters' do
+    [
+      [{ set: 'featured', page: '1', tag: @tag.id, utm_source: 'test' }, '/'],
+      [{ set: 'nyc', page: '1', tag: @tag.id, extra: 'test' }, '/?set=nyc'],
+      [{ set: 'latest', page: '02', tag: @tag.id, utm_source: 'test' }, '/?page=2&set=latest'],
+      [{ set: 'unknown', page: '-2', tag: @tag.id }, '/']
+    ].each do |params, path|
+      get '/', params: params
+      html = Nokogiri::HTML(response.body)
+      canonical = "http://www.example.com#{path}"
+      expect(html.at_css('link[rel="canonical"]')['href']).to eq(canonical)
+      expect(html.at_css('meta[property="og:url"]')['content']).to eq(canonical)
+      collection = html.css('script[type="application/ld+json"]').map { |node| JSON.parse(node.text) }
+                       .find { |data| data['@type'] == 'CollectionPage' }
+      expect(collection['url']).to eq(canonical)
+    end
+  end
+
+  it 'lists only rendered collection members with absolute URLs, page positions and the full total' do
+    artist = FactoryBot.create(:user, login: 'tempt1')
+    tags = FactoryBot.create_list(:tag, 32, user: artist, created_at: 1.day.ago)
+    expected_tags = tags.sort_by(&:id).reverse
+
+    [1, 2].each do |page|
+      get '/', params: { set: 'tempt1', page: page }
+      html = Nokogiri::HTML(response.body)
+      collection = html.css('script[type="application/ld+json"]').map { |node| JSON.parse(node.text) }
+                       .find { |data| data['@type'] == 'CollectionPage' }
+      list = collection.fetch('mainEntity')
+      elements = list.fetch('itemListElement')
+      offset = (page - 1) * 30
+      members = expected_tags.slice(offset, 30)
+      paths = members.map { |tag| "/data/#{tag.id}" }
+
+      expect(list).to include('@type' => 'ItemList', 'numberOfItems' => 32)
+      expect(elements.map { |item| item['@type'] }.uniq).to eq(['ListItem'])
+      expect(elements.map { |item| item['position'] }).to eq((offset + 1..offset + members.size).to_a)
+      expect(elements.map { |item| item.dig('item', 'url') }).to eq(paths.map { |path| "http://www.example.com#{path}" })
+      expect(elements.map { |item| item.dig('item', 'name') }).to eq(members.map { |tag| "Tag ##{tag.id}" })
+      expect(html.css('.tag-grid a.tag-card').map { |node| node['href'] }).to eq(paths)
+      next if page == 2
+
+      next_page = URI.parse(html.at_css('a[rel="next"]')['href'])
+      expect(Rack::Utils.parse_query(next_page.query)).to include('set' => 'tempt1', 'page' => '2')
+    end
+  end
+
+  it 'includes canonical collection entry points in the sitemap without a duplicate featured URL' do
+    get '/sitemap.xml'
+    expect(response).to have_http_status(:ok)
+    urls = Nokogiri::XML(response.body).remove_namespaces!.css('url > loc').map(&:text)
+    expect(urls).to include('http://www.example.com/', 'http://www.example.com/?set=tempt1',
+                           'http://www.example.com/?set=nyc', 'http://www.example.com/?set=latest')
+    expect(urls.grep(/[?&]set=featured/)).to be_empty
+    expect(urls.grep(/[?&]set=popular/)).to be_empty
+    expect(urls.grep(/[?&]page=/)).to be_empty
+    expect(urls.count('http://www.example.com/')).to eq(1)
+  end
+
   it 'serves the docs as markdown for agents, and says so' do
     get '/docs/api/downloading-gml.md'
     expect(response.media_type).to eq('text/markdown')
