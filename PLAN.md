@@ -44,6 +44,8 @@ app cards, in the recorder.
 - Sets have page links, their own totals, canonical URLs and structured data.
   The home intro is shorter, the duplicate signup action is gone, and browse
   tiles have a 20% larger minimum width.
+- Featured, Latest and All Data are the primary navigation on the left.
+  Named collections sit separately on the right and wrap below on mobile.
 
 - The large player shows the final image below playback, on browse and tag
   pages. Switching tags replaces the image or hides it when none is attached.

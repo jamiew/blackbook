@@ -52,7 +52,8 @@ describe HomeController do
       expect(assigns(:tags)).to eq([new])
       get :index, params: { set: 'bogus' }
       expect(assigns(:set)).to eq('featured')
-      expect(response.body).to include('<a aria-current="page" href="/">Featured</a>')
+      current = Nokogiri::HTML(response.body).at_css('nav[aria-label="Archive"] a[aria-current="page"]')
+      expect(current['href']).to eq(root_path)
       expect(response.body).not_to include('href="/?set=popular"')
     end
 

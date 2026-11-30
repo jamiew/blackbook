@@ -9,12 +9,13 @@
       An open archive of #{link_to 'Graffiti Markup Language (GML)', docs_path} files.
 
 .sets-nav
-  %nav.tabs{ 'aria-label' => 'Featured sets' }
-    - Tag::SETS.except('latest').each do |key, label|
-      = link_to label, root_path(set: (key unless key == 'featured')), 'aria-current' => (key == @set ? 'page' : nil)
-  %nav.tabs{ 'aria-label' => 'Archive feeds' }
-    = link_to 'Latest uploads', root_path(set: 'latest'), 'aria-current' => (@set == 'latest' ? 'page' : nil)
-    = link_to 'All data →', tags_path
+  %nav.sets-nav__primary{ 'aria-label' => 'Archive' }
+    = link_to 'Featured', root_path, class: 'button', 'aria-current' => (@set == 'featured' ? 'page' : nil)
+    = link_to 'Latest', root_path(set: 'latest'), class: 'button', 'aria-current' => (@set == 'latest' ? 'page' : nil)
+    = link_to 'All Data', tags_path, class: 'button'
+  %nav.tabs.sets-nav__collections{ 'aria-label' => 'Collections' }
+    - Tag::SETS.except('featured', 'latest').each do |key, label|
+      = link_to label, root_path(set: key), 'aria-current' => (key == @set ? 'page' : nil)
 
 .collection-head
   %h2= @set_title

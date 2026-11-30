@@ -623,9 +623,12 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 .tabs a:hover { color: var(--ink); }
 .tabs a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
 
-.sets-nav { display: flex; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; border-bottom: var(--rule); margin-bottom: 14px; }
+.sets-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px 24px; flex-wrap: wrap; border-bottom: var(--rule); padding-bottom: 8px; margin-bottom: 14px; }
 .sets-nav .tabs { margin: 0; border: 0; }
 .sets-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.sets-nav__primary { display: flex; flex-wrap: wrap; gap: 8px; }
+.sets-nav__primary .button[aria-current] { color: #000; background: var(--accent); border-color: var(--accent); }
+.sets-nav .sets-nav__collections { margin-left: auto; }
 .collection-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
 .collection-head h2 { font-size: 1.2rem; margin: 0; }
 .collection-info { color: var(--dim); }
@@ -1034,6 +1037,8 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
   body { font-size: 14px; }
   .masthead__logo img { height: clamp(28px, 8vw, 40px); }
   .masthead__nav { gap: 8px; }
+  .sets-nav__primary { width: 100%; }
+  .sets-nav__primary .button { flex: 1; justify-content: center; padding-inline: 10px; }
   .strip__hint { display: none; }
   .player__looks { opacity: 0.8; }
   /* The transport wraps its timeline onto a second row here. */
