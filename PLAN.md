@@ -47,6 +47,10 @@ app cards, in the recorder.
 
 - The large player shows the final image below playback, on browse and tag
   pages. Switching tags replaces the image or hides it when none is attached.
+- Dedicated tag pages crossfade briefly between drawings where the browser
+  supports native page transitions, unless reduced motion is preferred.
+- Tag details sit to the right of the player above 1080px and stack below it
+  on smaller screens.
 
 ## Next
 

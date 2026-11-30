@@ -696,7 +696,14 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 
 /* --- tag detail --------------------------------------------------------- */
 
-/* The tag's metadata as tiles, full width under the player. */
+.tag-detail > * { min-width: 0; }
+@media (min-width: 1081px) {
+  .tag-detail { display: grid; grid-template-columns: minmax(0, 1fr) 280px; align-items: start; gap: var(--gutter); }
+  .tag-detail__metadata .specs { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+  .tag-detail__metadata .actions { flex-direction: column; align-items: stretch; }
+}
+
+/* Metadata tiles also serve app and profile pages. */
 .specs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
