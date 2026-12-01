@@ -3,7 +3,7 @@ class UserSessionsController < ApplicationController
   before_action :require_user, only: :destroy
 
   def new
-    set_page_title 'Login'
+    set_page_title 'Log in'
   end
 
   def create

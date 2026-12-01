@@ -7,7 +7,7 @@ class VisualizationsController < ApplicationController
   respond_to :html, :js, :xml, :json
 
   def index
-    set_page_title "GML Applications"
+    set_page_title "GML applications"
     current_objects
   end
 
@@ -22,13 +22,13 @@ class VisualizationsController < ApplicationController
   end
 
   def new
-    set_page_title "Creating new application"
+    set_page_title "Register an application"
     @visualization = Visualization.new
   end
 
   def edit
     @visualization = Visualization.find(params[:id])
-    set_page_title "Editing app #{@visualization.id}"
+    set_page_title "Edit #{@visualization.name}"
   end
 
   def create

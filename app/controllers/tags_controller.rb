@@ -55,7 +55,8 @@ class TagsController < ApplicationController
   end
 
   def show
-    set_page_title "Tag ##{@tag.id}: #{@tag.sexy_app_name.presence || 'upload'} by #{helpers.tag_author(@tag)}"
+    app = @tag.sexy_app_name.presence
+    set_page_title "Tag ##{@tag.id} by #{helpers.tag_author(@tag)}#{", drawn with #{app}" if app}"
 
     # Checked before the GML is touched, so a 304 costs no disk read.
     # iphone_rotate is in the etag because it changes the .gml body, and so are
@@ -126,7 +127,7 @@ class TagsController < ApplicationController
   end
 
   def edit
-    set_page_title "Editing Tag ##{@tag.id}"
+    set_page_title "Edit tag ##{@tag.id}"
     render action: 'new'
   end
 
@@ -360,7 +361,7 @@ class TagsController < ApplicationController
       prepare_collection_metadata
     else
       prepare_data_facets
-      set_page_title "GML Tags#{": #{@search_context[:key]}=#{@search_context[:value].inspect} " if @search_context}"
+      set_page_title(@search_context ? search_page_title : 'All GML tags')
     end
   end
 
@@ -370,7 +371,17 @@ class TagsController < ApplicationController
     @set_description += " Page #{@page}." if @page > 1
     @canonical_url = tag_set_url(@set, page: (@page if @page > 1))
     @noindex = @page > 1 && @tags.empty?
-    set_page_title("#{@set_title} graffiti · GML archive")
+    set_page_title("#{@set_title} · GML collection")
+  end
+
+  def search_page_title
+    value = @search_context[:value]
+    case @search_context[:key]
+    when :application then "Tags drawn with #{value}"
+    when :location then "Tags from #{value}"
+    when :keywords then "Tags with keyword #{value}"
+    else "Tags by #{value}"
+    end
   end
 
   def prepare_data_facets

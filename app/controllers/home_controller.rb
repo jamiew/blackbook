@@ -15,7 +15,7 @@ class HomeController < ApplicationController
     @canonical_url = root_url
     @browse = true
     @quiet = true
-    set_page_title("#{@set_title} graffiti · GML archive")
+    set_page_title('Blackbook (000000book) - the open database for Graffiti Markup Language (.gml) files', false)
   end
 
   def activity

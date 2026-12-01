@@ -15,7 +15,7 @@ class FavoritesController < ApplicationController
                .where(id: object_ids).paginate(page: @page, per_page: @per_page)
     @favorites = @tags
 
-    set_page_title "Your Favorites"
+    set_page_title "Your favorites"
     render template: 'tags/index'
   end
 
