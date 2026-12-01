@@ -5,7 +5,11 @@ module TagsHelper
 
   def tag_browse_back_path(context)
     context ||= {}
-    context[:set] ? root_path(context) : tags_path(context)
+    set = context[:set]
+    return root_path if set == 'featured'
+    return tag_set_path(set, context.except(:set)) if set
+
+    tags_path(context)
   end
 
   def tag_browse_back_label(context)

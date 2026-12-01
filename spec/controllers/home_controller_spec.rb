@@ -41,22 +41,24 @@ describe HomeController do
       expect(response.body).to include('page--quiet')
     end
 
-    it "serves the set the tab asks for, and falls back to featured" do # rubocop:disable RSpec/MultipleExpectations
+    it "redirects old collection query URLs to their data views" do
+      get :index, params: { set: 'nyc', page: 2 }
+      expect(response).to redirect_to(tag_set_path('nyc', page: 2))
+      expect(response).to have_http_status(:moved_permanently)
+    end
+
+    it "falls back to featured for an unknown legacy set" do
       stub_const('Tag::FEATURED', [])
-      old = FactoryBot.create(:tag)
-      new = FactoryBot.create(:tag, user: FactoryBot.create(:user, login: 'tempt1'))
-      stub_const('Tag::NYC', [old.id])
-      get :index, params: { set: 'latest' }
-      expect(assigns(:tags).first(2)).to eq([new, old])
-      get :index, params: { set: 'nyc' }
-      expect(assigns(:tags)).to eq([old])
-      get :index, params: { set: 'tempt1' }
-      expect(assigns(:tags)).to eq([new])
       get :index, params: { set: 'bogus' }
       expect(assigns(:set)).to eq('featured')
-      current = response.parsed_body.at_css('nav[aria-label="Archive"] a[aria-current="page"]')
-      expect(current['href']).to eq(root_path)
-      expect(response.body).not_to include('href="/?set=popular"')
+    end
+
+    it "links every non-featured tab to the full archive grid" do
+      get :index
+      links = response.parsed_body.css('.sets-nav a').to_h { |link| [link.text.strip, link['href']] }
+      expect(links).to include('Featured' => root_path, 'Latest' => tag_set_path('latest'),
+                               'All Data' => tags_path, 'GA Archive' => tag_set_path('graffiti-analysis'),
+                               'NYC' => tag_set_path('nyc'))
     end
 
     it "supplies the selected tag's final image" do
@@ -102,15 +104,6 @@ describe HomeController do
       html = response.parsed_body
       expect(html.at_css('.tag-card')['href']).to eq(tag_path(featured, set: 'featured'))
       expect(html.at_css('[data-browse-open]')['href']).to eq(tag_path(featured, set: 'featured'))
-    end
-
-    it "keeps only the normalized collection and page on dedicated browsing links" do
-      tags = FactoryBot.create_list(:tag, 31)
-      get :index, params: { set: 'latest', page: 2, app: 'ignored', arbitrary: 'ignored' }
-
-      html = response.parsed_body
-      expect(html.at_css('.tag-card')['href']).to eq(tag_path(tags.first, set: 'latest', page: 2))
-      expect(html.at_css('[data-browse-open]')['href']).to eq(tag_path(tags.first, set: 'latest', page: 2))
     end
 
     it "wraps the embedded player's navigation within the displayed grid" do

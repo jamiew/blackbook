@@ -31,7 +31,6 @@
     %a.player__final{ hidden: !tag.image.attached?, href: (tag_thumbnail_url(tag, :large) if tag.image.attached?), data: { player_final: true } }
       - if tag.image.attached?
         = image_tag tag_thumbnail_url(tag, :large), alt: "Final image of tag ##{tag.id}", decoding: 'async'
-      %span.player__final-label Final image ↔
     -# ActiveSupport escapes characters that could close the script element.
     %script{ type: 'application/json' }!= tag.player_data.to_json
   .player__transport{ data: { player_controls: true } }

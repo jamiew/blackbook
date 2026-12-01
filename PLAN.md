@@ -24,8 +24,8 @@ app cards, in the recorder.
 - Engine: canvasplayer 6.0.1 vendored with `SOURCE`; `player.js` is the glue.
 - Viewer: id in the head, filmstrip of neighbours, metadata tiles, About rebuilt
   around a hero composed from tag 10043.
-- Browse: `/` and `/data` play one tag beside the grid; click or `←`/`→` loads
-  it in place; four layouts from the masthead switch; combinable chips.
+- Browse: `/` keeps the featured player beside its wall. `/data` and named
+  `/data/:collection` views use a larger, quieter full-width grid.
 - Apps: `source_url`, chips, every card and page playing the app's newest tag.
 - Upload: capture apps, a GML recorder, form and API.
 - Search and social: descriptions, canonical, cards, `sitemap.xml`, skip link,
@@ -41,11 +41,11 @@ app cards, in the recorder.
 - Curation: Featured contains only hand-picked tags; NYC uses explicit selections
   of KATSU, Jesus Saves and SEEN. TEMPT1 follows the artist’s archive account,
   not all EyeWriter uploads. Latest is separate; Popular is removed.
-- Sets have page links, their own totals, canonical URLs and structured data.
-  The home intro is shorter, the duplicate signup action is gone, and browse
-  tiles have a 20% larger minimum width.
+- Sets have their own `/data/:collection` pages, totals, canonical URLs and
+  structured data. The one-line home intro keeps the drawings above the fold.
 - Featured, Latest and All Data are the primary navigation on the left.
-  Named collections sit separately on the right and wrap below on mobile.
+  Every non-featured tab opens the full archive grid; named collections sit
+  separately on the right and wrap below on mobile.
 - The homepage wall tops out at three columns. Featured adds TEMPT1, She and
   ARKIN captures to the original six picks.
 
@@ -74,8 +74,8 @@ app cards, in the recorder.
   app process, instead of on every failing request.
 - Graffiti Analysis: Evan Roth’s official 36-artist tag gallery has a
   checksum-verified, idempotent importer with original images and attribution.
-  The home page adds the full archive, highlights, repeated series and original
-  collaborators as collections; Featured chooses its player tag at random.
+  Its archive, highlights, repeated series and original collaborators are
+  full-grid collections; Featured chooses its player tag at random.
 
 
 ## Next

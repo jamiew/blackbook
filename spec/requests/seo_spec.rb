@@ -42,7 +42,7 @@ RSpec.describe 'search, social and agents' do
   end
 
   it 'gives each collection and page distinct metadata matching its structured data' do
-    pages = ['/', '/?set=tempt1', '/?set=nyc', '/?set=latest', '/?page=2&set=latest']
+    pages = ['/', '/data/tempt1', '/data/nyc', '/data/latest', '/data/latest?page=2']
     titles = []
     descriptions = []
 
@@ -74,12 +74,12 @@ RSpec.describe 'search, social and agents' do
 
   it 'normalizes collection canonicals without selection or tracking parameters' do
     [
-      [{ set: 'featured', page: '1', tag: @tag.id, utm_source: 'test' }, '/'],
-      [{ set: 'nyc', page: '1', tag: @tag.id, extra: 'test' }, '/?set=nyc'],
-      [{ set: 'latest', page: '02', tag: @tag.id, utm_source: 'test' }, '/?page=2&set=latest'],
-      [{ set: 'unknown', page: '-2', tag: @tag.id }, '/']
-    ].each do |params, path|
-      get '/', params: params
+      ['/', { set: 'featured', page: '1', tag: @tag.id, utm_source: 'test' }, '/'],
+      ['/data/nyc', { page: '1', tag: @tag.id, extra: 'test' }, '/data/nyc'],
+      ['/data/latest', { page: '02', tag: @tag.id, utm_source: 'test' }, '/data/latest?page=2'],
+      ['/', { set: 'unknown', page: '-2', tag: @tag.id }, '/']
+    ].each do |entrypoint, params, path|
+      get entrypoint, params: params
       html = Nokogiri::HTML(response.body)
       canonical = "http://www.example.com#{path}"
       expect(html.at_css('link[rel="canonical"]')['href']).to eq(canonical)
@@ -95,27 +95,30 @@ RSpec.describe 'search, social and agents' do
     tags = FactoryBot.create_list(:tag, 32, user: artist, created_at: 1.day.ago)
     expected_tags = tags.sort_by(&:id).reverse
 
-    [1, 2].each do |page|
-      get '/', params: { set: 'tempt1', page: page }
-      html = Nokogiri::HTML(response.body)
+    [1, 2, 3].each do |page|
+      get '/data/tempt1', params: { page: page }
+      html = response.parsed_body
       collection = html.css('script[type="application/ld+json"]').map { |node| JSON.parse(node.text) }
                        .find { |data| data['@type'] == 'CollectionPage' }
       list = collection.fetch('mainEntity')
       elements = list.fetch('itemListElement')
-      offset = (page - 1) * 30
-      members = expected_tags.slice(offset, 30)
+      offset = (page - 1) * 15
+      members = expected_tags.slice(offset, 15)
       paths = members.map { |tag| "/data/#{tag.id}" }
 
       expect(list).to include('@type' => 'ItemList', 'numberOfItems' => 32)
       expect(elements.map { |item| item['@type'] }.uniq).to eq(['ListItem'])
-      expect(elements.map { |item| item['position'] }).to eq((offset + 1..offset + members.size).to_a)
-      expect(elements.map { |item| item.dig('item', 'url') }).to eq(paths.map { |path| "http://www.example.com#{path}" })
+      expect(elements.map { |item| item['position'] }).to eq(((offset + 1)..(offset + members.size)).to_a)
+      expect(elements.map { |item| item.dig('item', 'url') }).to eq(
+        paths.map { |path| "http://www.example.com#{path}" }
+      )
       expect(elements.map { |item| item.dig('item', 'name') }).to eq(members.map { |tag| "Tag ##{tag.id}" })
       expect(html.css('.tag-grid a.tag-card').map { |node| URI.parse(node['href']).path }).to eq(paths)
-      next if page == 2
+      next unless page == 1
 
       next_page = URI.parse(html.at_css('a[rel="next"]')['href'])
-      expect(Rack::Utils.parse_query(next_page.query)).to include('set' => 'tempt1', 'page' => '2')
+      expect(next_page.path).to eq('/data/tempt1')
+      expect(Rack::Utils.parse_query(next_page.query)).to include('page' => '2')
     end
   end
 
@@ -123,8 +126,8 @@ RSpec.describe 'search, social and agents' do
     get '/sitemap.xml'
     expect(response).to have_http_status(:ok)
     urls = Nokogiri::XML(response.body).remove_namespaces!.css('url > loc').map(&:text)
-    expect(urls).to include('http://www.example.com/', 'http://www.example.com/?set=tempt1',
-                           'http://www.example.com/?set=nyc', 'http://www.example.com/?set=latest')
+    expect(urls).to include('http://www.example.com/', 'http://www.example.com/data/tempt1',
+                           'http://www.example.com/data/nyc', 'http://www.example.com/data/latest')
     expect(urls.grep(/[?&]set=featured/)).to be_empty
     expect(urls.grep(/[?&]set=popular/)).to be_empty
     expect(urls.grep(/[?&]page=/)).to be_empty

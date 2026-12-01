@@ -151,6 +151,22 @@ describe TagsController do
       expect(response.body.scan('tag-card__still').size).to eq(1)
     end
 
+    it "renders a curated set as a full-width archive grid" do
+      tag = FactoryBot.create(:tag)
+      stub_const('Tag::NYC', [tag.id])
+      get :index, params: { set: 'nyc' }
+      html = response.parsed_body
+
+      result = [
+        assigns(:tags).to_a,
+        html.at_css('h1').text,
+        html.at_css('.tag-card')['href'],
+        html.at_css('.browse'),
+        html.at_css('.filters')
+      ]
+      expect(result).to eq([[tag], 'NYC', tag_path(tag, set: 'nyc'), nil, nil])
+    end
+
     it "carries active filters and normalized pagination into grid links, not arbitrary query params" do
       tag = FactoryBot.create(:tag, application: 'filtered', user: nil)
       get :index, params: { app: 'filtered', location: 'ignored', who: 'anon', year: tag.created_at.year,
@@ -288,7 +304,8 @@ describe TagsController do
           expect(html.css('.strip__cell').pluck('href')).to eq(
             [first, @tag, last].map { |tag| tag_path(tag, set: set, page: 2) }
           )
-          expect(html.at_css('.strip__back')['href']).to eq(root_path(set: set, page: 2))
+          expected_back = set == 'featured' ? root_path : tag_set_path(set, page: 2)
+          expect(html.at_css('.strip__back')['href']).to eq(expected_back)
         end
 
         it "stops at the collection boundaries" do

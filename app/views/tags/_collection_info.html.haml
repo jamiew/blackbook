@@ -1,0 +1,10 @@
+%details.collection-info
+  %summary About this set
+  %p= description
+  - if %w[nyc graffiti-analysis more-than-ink tag-series origins].include?(set)
+    %p
+      Selected from the project’s original motion captures.
+      = link_to 'About Graffiti Analysis', 'https://www.evan-roth.com/~/works/graffiti-analysis/'
+      = "// #{link_to 'source gallery', 'https://archive.evan-roth.com/www/sites/graffitianalysis.com/tags/'}".html_safe
+  - elsif set == 'tempt1'
+    %p= link_to 'TEMPT1 archive sources', 'https://github.com/jamiew/tempt1-archive'

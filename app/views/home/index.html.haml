@@ -3,49 +3,20 @@
 - content_for :structured_data, json_ld(collection_structured_data)
 
 .lede.lede--home
-  %div
-    %h1.lede__title Graffiti, captured in motion.
-    %p.page__lede
-      An open archive of #{link_to 'Graffiti Markup Language (GML)', docs_path} files.
+  %h1.lede__title Graffiti, captured in motion.
+  %p.page__lede
+    Open #{link_to 'GML', docs_path} archive.
 
-.sets-nav
-  %nav.sets-nav__primary{ 'aria-label' => 'Archive' }
-    = link_to 'Featured', root_path, class: 'button', 'aria-current' => (@set == 'featured' ? 'page' : nil)
-    = link_to 'Latest', root_path(set: 'latest'), class: 'button', 'aria-current' => (@set == 'latest' ? 'page' : nil)
-    = link_to 'All Data', tags_path, class: 'button'
-  %nav.tabs.sets-nav__collections{ 'aria-label' => 'Collections' }
-    - Tag::SETS.except('featured', 'latest').each do |key, label|
-      = link_to label, root_path(set: key), 'aria-current' => (key == @set ? 'page' : nil)
+= render 'tags/sets_nav', current_set: 'featured'
 
 .collection-head
   %h2= @set_title
-  %span.meta
-    = pluralize(number_with_delimiter(@tags.total_entries), 'tag')
-    - if @tags.total_pages > 1
-      = "// page #{@page} of #{@tags.total_pages}"
-  %details.collection-info
-    %summary About this set
-    %p= @set_description
-    - if %w[nyc graffiti-analysis more-than-ink tag-series origins].include?(@set)
-      %p
-        Selected from the project’s original motion captures.
-        = link_to 'About Graffiti Analysis', 'https://www.evan-roth.com/~/works/graffiti-analysis/'
-        = "// #{link_to 'source gallery', 'https://archive.evan-roth.com/www/sites/graffitianalysis.com/tags/'}".html_safe
-    - elsif @set == 'tempt1'
-      %p= link_to 'TEMPT1 archive sources', 'https://github.com/jamiew/tempt1-archive'
+  %span.meta= pluralize(number_with_delimiter(@tags.total_entries), 'tag')
+  = render 'tags/collection_info', set: @set, description: @set_description
 
 - if @tags.empty?
-  %p.page__lede No tags on this page.
-  - if @page > 1
-    = link_to 'Back to the first page', root_path(set: (@set unless @set == 'featured'))
+  %p.page__lede No featured tags.
 - else
   = render layout: 'tags/browse', locals: { tag: @tag } do
     .tag-grid
       = render partial: 'tags/tag', collection: @tags, as: :tag, locals: { current: @tag }
-    - if @tags.total_pages > 1
-      %nav.collection-pagination{ 'aria-label' => "#{@set_title} pagination" }
-        - if @tags.previous_page
-          = link_to '← Previous', root_path(set: (@set unless @set == 'featured'), page: (@tags.previous_page unless @tags.previous_page == 1)), rel: 'prev', class: 'button', 'aria-label' => 'Previous page'
-        %span.meta= "Page #{@page} of #{@tags.total_pages}"
-        - if @tags.next_page
-          = link_to 'Next →', root_path(set: (@set unless @set == 'featured'), page: @tags.next_page), rel: 'next', class: 'button', 'aria-label' => 'Next page'

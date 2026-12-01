@@ -28,32 +28,19 @@ class TagsController < ApplicationController
   after_action :expire_caches, only: %i[update create destroy]
 
   def index
-    @browse_context = data_browse_context
-    set_search_context(@browse_context)
+    @set = params[:set].presence_in(Tag::SETS.keys - ['featured'])
+    @browse_context = @set ? collection_browse_context : data_browse_context
+    set_search_context(@browse_context) unless @set
 
-    # Check for invalid page parameter before sanitization
     if params[:page].present? && params[:page].to_i <= 0
       flash.now[:error] = "Invalid page number specified"
-      redirect_to tags_path and return
+      redirect_to(@set ? tag_set_path(@set) : tags_path) and return
     end
 
     @page, @per_page = pagination_params(per_page: 15)
-    @tags ||= Tag.order(created_at: :desc, id: :desc)
-                 .with_attached_image
-                 .includes(user: { photo_attachment: :blob })
-                 .where(@search_context && @search_context[:conditions])
-                 .merge(filters)
-                 .paginate(page: @page, per_page: @per_page)
-    # One query, cached: every year with an upload, for the chips.
-    @years = Rails.cache.fetch('tags/years', expires_in: 1.hour) do
-      Tag.distinct.pluck(Arel.sql('YEAR(created_at)')).compact.sort.reverse
-    end
-    @applications ||= Tag.select("DISTINCT application AS name")
-                         .where.not(application: [nil, ""])
-                         .order(:name)
-                         .to_a
-
-    set_page_title "GML Tags#{": #{@search_context[:key]}=#{@search_context[:value].inspect} " if @search_context}"
+    scope = archive_index_scope.with_attached_image.includes(user: { photo_attachment: :blob })
+    @tags ||= scope.paginate(page: @page, per_page: @per_page)
+    prepare_index_metadata
 
     # The callback is in the etag because JSONP changes the body.
     return if cached_for_api?(etag: [@tags.map { |t| [t.id, t.updated_at] }, jsonp_callback],
@@ -348,6 +335,50 @@ class TagsController < ApplicationController
   end
 
   private
+
+  def collection_browse_context
+    context = { set: @set }
+    page, per_page = pagination_params(per_page: 15)
+    context[:page] = page if page > 1
+    context[:per_page] = per_page if params[:per_page].present?
+    context
+  end
+
+  def archive_index_scope
+    return Tag.curated(@set) if @set
+
+    Tag.order(created_at: :desc, id: :desc)
+       .where(@search_context && @search_context[:conditions])
+       .merge(filters)
+  end
+
+  def prepare_index_metadata
+    if @set
+      prepare_collection_metadata
+    else
+      prepare_data_facets
+      set_page_title "GML Tags#{": #{@search_context[:key]}=#{@search_context[:value].inspect} " if @search_context}"
+    end
+  end
+
+  def prepare_collection_metadata
+    @set_title = Tag::SETS.fetch(@set)
+    @set_description = Tag::SET_DESCRIPTIONS.fetch(@set)
+    @set_description += " Page #{@page}." if @page > 1
+    @canonical_url = tag_set_url(@set, page: (@page if @page > 1))
+    @noindex = @page > 1 && @tags.empty?
+    set_page_title("#{@set_title} graffiti · GML archive")
+  end
+
+  def prepare_data_facets
+    @years = Rails.cache.fetch('tags/years', expires_in: 1.hour) do
+      Tag.distinct.pluck(Arel.sql('YEAR(created_at)')).compact.sort.reverse
+    end
+    @applications = Tag.select("DISTINCT application AS name")
+                       .where.not(application: [nil, ""])
+                       .order(:name)
+                       .to_a
+  end
 
   def data_browse_context
     permitted = params.permit(:app, :user, :author, :location, :keywords, :user_id, :has, :from, :who, :year)

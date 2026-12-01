@@ -3,8 +3,8 @@ xml.urlset(xmlns: 'http://www.sitemaps.org/schemas/sitemap/0.9') do
   [root_url, tags_url, visualizations_url, upload_url, about_url, docs_url].each do |url|
     xml.url { xml.loc url }
   end
-  Tag::SETS.each_key do |set|
-    xml.url { xml.loc root_url(set: set) } unless set == 'featured'
+  (Tag::SETS.keys - ['featured']).each do |set|
+    xml.url { xml.loc tag_set_url(set) }
   end
   @docs.each do |doc|
     xml.url { xml.loc request.base_url + doc.url_path }
