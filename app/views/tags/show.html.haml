@@ -6,7 +6,8 @@
 - content_for :structured_data, json_ld(tag_structured_data(@tag))
 - content_for :head do
   = stylesheet_link_tag 'tag_transitions'
-
+  - [@prev, @next].compact.each do |neighbour|
+    %link{ rel: 'prefetch', href: tag_browse_path(neighbour, @browse_context) }
 .tag-detail
   = render 'tags/player', tag: @tag, heading: :h1, strip: @strip, prev: @prev, next: @next
   %aside.tag-detail__metadata{ 'aria-label' => 'Tag details' }

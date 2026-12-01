@@ -6,7 +6,7 @@ project's early years and are kept as the historical record. Links checked on
 
 ## C++ (openFrameworks)
 
-- [Graffiti Analysis](http://graffitianalysis.com/downloads/) by Evan Roth and Chris Sugrue
+- [Graffiti Analysis](https://archive.evan-roth.com/www/sites/graffitianalysis.com/downloads/) by Evan Roth, with Graffiti Analysis 2.0 software changes by Chris Sugrue
 - [LASER Tag](http://muonics.net/blog/index.php?postid=26) *(offline)* by Theo Watson and Zach Lieberman
 - [EyeWriter](http://eyewriter.org) by all of the above plus Tony Quan (Tempt1) and James Powderly
 
@@ -32,7 +32,7 @@ project's early years and are kept as the historical record. Links checked on
 
 ## iPhone (openFrameworks / ofxiPhone)
 
-- [DustTag](http://graffitianalysis.com/iphone/)
+- [DustTag](https://archive.evan-roth.com/www/sites/graffitianalysis.com/iphone/) by Evan Roth and Chris Sugrue
 - [FatTag Deluxe](http://fffff.at/fattag-deluxe-katsu-edition/)
 
 ## Python

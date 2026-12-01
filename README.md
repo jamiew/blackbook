@@ -71,7 +71,7 @@ migration status before any deployed write. Migrations never run automatically.
 
 ## Team
 
-[Jamie Wilkinson](http://jamiedubs.com), [Evan Roth](http://evan-roth.com),
+[Jamie Wilkinson](http://jamiedubs.com), [Evan Roth](https://www.evan-roth.com/),
 [Theodore Watson](http://www.theowatson.com), [Chris Sugrue](http://csugrue.com/)
 and [Todd Vanderlin](http://toddvanderlin.com/) of the copyleft
 [F.A.T. Lab](http://fffff.at), with Flash help from

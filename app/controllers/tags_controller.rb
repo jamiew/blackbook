@@ -299,8 +299,11 @@ class TagsController < ApplicationController
   end
 
   # A page view, a file download or a play in the browse grid counts once.
-  # Thumbnails (?preview=1) and cache hits (the 304 in show) do not.
+  # Prefetches, thumbnails (?preview=1) and cache hits (the 304 in show) do not.
   def loading_the_tag?
+    purposes = [request.headers['Purpose'], request.headers['Sec-Purpose']].compact
+    return false if purposes.any? { |value| value.downcase.start_with?('prefetch') }
+
     params[:format].blank? || params[:format] == 'gml' || (params[:format] == 'json' && params[:player].present?)
   end
 

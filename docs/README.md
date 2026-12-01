@@ -17,7 +17,7 @@ with a different brush. GML does not store a photograph of the ink or wall.
 
 Writers capture and share their gestures; programmers turn the same data into
 players, visualizations and new tools. Projects including
-[Graffiti Analysis](http://graffitianalysis.com/) and
+[Graffiti Analysis](https://www.evan-roth.com/~/works/graffiti-analysis/) and
 [EyeWriter](http://eyewriter.org) use GML to connect different ways of drawing.
 
 ## Try it

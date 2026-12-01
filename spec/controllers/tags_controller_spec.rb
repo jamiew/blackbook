@@ -165,6 +165,7 @@ describe TagsController do
         html.at_css('.filters')
       ]
       expect(result).to eq([[tag], 'NYC', tag_path(tag, set: 'nyc'), nil, nil])
+      expect(html.at_css('.collection-info').text).to include('Curated by 000000book')
     end
 
     it "carries active filters and normalized pagination into grid links, not arbitrary query params" do
@@ -242,11 +243,17 @@ describe TagsController do
       expect(final.at_css('img')).to be_nil
     end
 
-    it "counts a page view, a download and a play, but not a thumbnail or a cache hit" do
+    it "counts a page view, a download and a play, but not a prefetch, thumbnail or cache hit" do
       get :show, params: { id: @tag.to_param }
       get :show, params: { id: @tag.to_param, format: 'gml' }
       get :show, params: { id: @tag.to_param, format: 'json', player: '1' }
       get :show, params: { id: @tag.to_param, format: 'json', preview: '1' }
+      request.headers['Purpose'] = 'prefetch'
+      get :show, params: { id: @tag.to_param }
+      request.headers['Purpose'] = nil
+      request.headers['Sec-Purpose'] = 'prefetch'
+      get :show, params: { id: @tag.to_param }
+      request.headers['Sec-Purpose'] = nil
       expect(@tag.reload.views_count).to eq(3)
 
       get :show, params: { id: @tag.to_param, format: 'gml' }
@@ -347,8 +354,13 @@ describe TagsController do
       expect(assigns(:prev)).to be_nil
       expect(assigns(:next)).to eq(older)
       html = response.parsed_body
-      expect(html.at_css('[data-key="ArrowRight"]')['href']).to eq(tag_path(older, context))
-      expect(html.at_css('.strip__back')['href']).to eq(tags_path(context))
+      expect(
+        [
+          html.at_css('[data-key="ArrowRight"]')['href'],
+          html.css('link[rel="prefetch"]').pluck('href'),
+          html.at_css('.strip__back')['href']
+        ]
+      ).to eq([tag_path(older, context), [tag_path(older, context)], tags_path(context)])
     end
 
     it "drops invalid and unrelated collection contexts" do

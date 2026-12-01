@@ -5,10 +5,10 @@
 if Rails.env.development?
   apps = [
     ['Graffiti Analysis', { authors: 'Evan Roth, Chris Sugrue', kind: 'openframeworks',
-                            website: 'http://graffitianalysis.com/downloads/',
+                            website: 'https://archive.evan-roth.com/www/sites/graffitianalysis.com/downloads/',
                             description: 'The original GML capture app: a marker with a light in it, tracked ' \
                                          'by a camera. Records tags as GML and uploads them here.' }],
-    ['DustTag', { authors: 'Evan Roth, Chris Sugrue', kind: 'other', website: 'http://graffitianalysis.com/iphone/',
+    ['DustTag', { authors: 'Evan Roth, Chris Sugrue', kind: 'other', website: 'https://archive.evan-roth.com/www/sites/graffitianalysis.com/iphone/',
                   description: 'Graffiti Analysis for the iPhone. Draw with a finger, upload the GML.' }],
     ['Fat Tag Deluxe', { authors: 'Free Art and Technology Lab, Katsu', kind: 'other',
                          website: 'https://fffff.at/fattag-deluxe-katsu-edition/',

@@ -79,11 +79,11 @@ class Tag < ApplicationRecord
   SET_DESCRIPTIONS = {
     'featured' => 'Hand-picked graffiti from the GML archive. Replay each drawing or download its original motion data.',
     'graffiti-analysis' => 'The official Graffiti Analysis 2.0 tag gallery: 103 motion captures by 36 writers and artists.',
-    'more-than-ink' => 'Influential and visually distinct hands from the Graffiti Analysis archive, alive as motion.',
+    'more-than-ink' => "A 000000book selection from Evan Roth's official gallery, named after the project's “more than just ink” tagline.",
     'tag-series' => 'Repeated captures by the same writers reveal rhythm, variation and movement across a series.',
-    'origins' => 'Later GML captures by HELL, AVONE, JESUS SAVES and KATSU, the project’s original collaborators.',
+    'origins' => 'A 000000book selection of captures by HELL, AVONE, JESUS SAVES and KATSU from the official project gallery.',
     'tempt1' => 'Drawings from TEMPT1’s EyeWriter archive. Replay the tags and download their original GML files.',
-    'nyc' => 'Selected tags by New York writers KATSU, Jesus Saves and SEEN, captured with Graffiti Analysis.',
+    'nyc' => 'A 000000book selection of captures by KATSU, JESUS SAVES and SEEN from the official project gallery.',
     'latest' => 'The latest uploads to the GML archive, newest first. Replay and download their motion data.'
   }.freeze
 

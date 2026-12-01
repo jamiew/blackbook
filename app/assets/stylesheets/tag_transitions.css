@@ -1,10 +1,18 @@
-/* Native navigation keeps links and server-rendered pages intact. */
+/* Adjacent pages are prefetched; native transitions keep navigation server-rendered. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
 
+  .player { view-transition-name: tag-player; }
+  .tag-detail__metadata { view-transition-name: tag-metadata; }
+
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation-duration: 140ms;
+    animation: none;
+  }
+
+  ::view-transition-group(tag-player),
+  ::view-transition-group(tag-metadata) {
+    animation-duration: 160ms;
     animation-timing-function: ease-out;
   }
 }

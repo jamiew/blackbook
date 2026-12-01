@@ -690,7 +690,7 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 .lede { padding: 28px 0 8px; max-width: 60ch; }
 .lede--home {
   max-width: none;
-  margin-top: -8px;
+  margin-top: -28px;
   padding: 0 0 8px;
   display: flex;
   align-items: baseline;
@@ -1078,7 +1078,7 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
   .strip__cell { width: 84px; height: 56px; }
   .tag-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .tag-grid--archive { grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); }
-  .lede--home { gap: 2px 6px; flex-wrap: wrap; }
+  .lede--home { gap: 2px 6px; flex-wrap: wrap; margin-top: -8px; }
   .lede--home .lede__title { font-size: 1.05rem; }
   .lede.lede--home .page__lede { font-size: 0.82rem; }
   .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); }

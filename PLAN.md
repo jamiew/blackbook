@@ -53,8 +53,8 @@ app cards, in the recorder.
 
 - Final images sit inside the player as a muted preview. Tap to exchange the
   image and animation without moving the page.
-- Dedicated tag pages crossfade briefly between drawings where the browser
-  supports native page transitions, unless reduced motion is preferred.
+- Dedicated tag pages prefetch adjacent tags and crossfade briefly between
+  drawings where supported, unless reduced motion is preferred.
 - Tag details sit to the right of the player above 1080px and stack below it
   on smaller screens.
 - Player height follows the viewport, not the drawing. The filmstrip stays
@@ -76,8 +76,8 @@ app cards, in the recorder.
   app process, instead of on every failing request.
 - Graffiti Analysis: Evan Roth’s official 36-artist tag gallery has a
   checksum-verified, idempotent importer with original images and attribution.
-  Its archive, highlights, repeated series and original collaborators are
-  full-grid collections; Featured chooses its player tag at random.
+  The official gallery and clearly labeled 000000book curations are full-grid
+  collections; Featured chooses its player tag at random.
 
 
 ## Next

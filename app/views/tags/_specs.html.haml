@@ -29,16 +29,10 @@
   .specs__row
     %span.specs__key Uploaded
     %span.specs__value= tag.created_at.strftime('%Y-%m-%d %H:%M:%S')
-  -# There is no :original variant, so this links the stored blob itself.
-  - if tag.image.attached?
-    - url = url_for(tag.image)
-    .specs__row
-      %span.specs__key Final image
-      %span.specs__value= link_to 'Open full image', url, target: '_blank', rel: 'noopener'
-    - if tag.image_generated?
-      .specs__row.specs__row--wide
-        %span.specs__key Note
-        %span.specs__value Drawn from the GML. No original image of this tag survives.
+  - if tag.image.attached? && tag.image_generated?
+    .specs__row.specs__row--wide
+      %span.specs__key Note
+      %span.specs__value Drawn from the GML. No original image of this tag survives.
   - unless tag.description.blank?
     .specs__row.specs__row--wide
       %span.specs__key Description
@@ -46,6 +40,8 @@
 
 .actions
   = link_to 'Download GML', tag_path(tag, format: :gml), class: 'button button--solid'
+  - if tag.image.attached?
+    = link_to 'Open image', url_for(tag.image), target: '_blank', rel: 'noopener', class: 'button button--quiet'
   - on = current_user && tag.favorited_by?(current_user)
   = link_to (on ? '★ Favorited' : '☆ Favorite'), tag_favorites_path(tag), method: :post, class: "button #{'button--solid' if on}"
   = link_to 'What is GML?', docs_path, class: 'button button--quiet'
