@@ -314,6 +314,19 @@ RSpec.describe Tag, type: :model do
       expect(described_class.curated('nyc').to_a).to eq([second, first])
     end
 
+    it 'builds Graffiti Analysis collections from trusted provenance and artist credits' do
+      source = described_class::GRAFFITI_ANALYSIS_MARKER
+      highlight = FactoryBot.create(:tag, author: 'KATSU', description: source)
+      series = FactoryBot.create(:tag, author: 'SYAN', description: source)
+      other = FactoryBot.create(:tag, author: '2ESAE', description: source)
+      FactoryBot.create(:tag, author: 'KATSU', description: 'unrelated')
+
+      expect(described_class.curated('graffiti-analysis')).to contain_exactly(highlight, series, other)
+      expect(described_class.curated('more-than-ink')).to contain_exactly(highlight, series)
+      expect(described_class.curated('tag-series')).to contain_exactly(series)
+      expect(described_class.curated('origins')).to contain_exactly(highlight)
+    end
+
     it 'includes original TEMPT1 captures without relying on upload keywords or app names' do
       artist = FactoryBot.create(:user, login: 'tempt1')
       drawing = FactoryBot.create(:tag, user: artist)

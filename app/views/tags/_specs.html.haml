@@ -12,7 +12,7 @@
   - unless tag.author.blank?
     .specs__row
       %span.specs__key Author
-      %span.specs__value= tag.author
+      %span.specs__value= author_link(tag.author)
   .specs__row
     %span.specs__key Location
     %span.specs__value= tag.location.blank? ? null : location_link(tag.location)

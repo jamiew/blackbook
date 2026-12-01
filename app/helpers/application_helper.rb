@@ -74,10 +74,10 @@ module ApplicationHelper
     content_tag(:script, data.to_json.html_safe, type: 'application/ld+json')
   end
 
-  # Who a tag is by, for titles and descriptions: the account, the device's
-  # codename, or nobody.
+  # Who a tag is by, for titles and descriptions: its credited artist, account,
+  # device codename, or nobody.
   def tag_author(tag)
-    tag.user&.login || tag.secret_username || 'an anonymous writer'
+    tag.author.presence || tag.user&.login || tag.secret_username || 'an anonymous writer'
   end
 
   def html_attrs(lang = 'en-US')

@@ -34,4 +34,11 @@ describe ApplicationHelper do
       expect(helper.website_link('https://example.org')).to include('href="https://example.org"')
     end
   end
+
+  describe '#tag_author' do
+    it 'prefers an explicit artist credit over the uploader' do
+      tag = FactoryBot.build(:tag, author: 'SEEN')
+      expect(helper.tag_author(tag)).to eq('SEEN')
+    end
+  end
 end

@@ -1,6 +1,6 @@
 require 'digest'
 require 'net/http'
-require 'rexml/document'
+require Rails.root.join('lib/gml_fingerprint')
 
 # Puts the recovered TEMPT1 material back into the database.
 #
@@ -80,29 +80,6 @@ class Tempt1Import
     @report
   end
 
-  # A tag is identified by what was drawn, not by what the file was called: the
-  # same drawing was uploaded under several names, and several times over.
-  def self.fingerprint(gml)
-    doc = REXML::Document.new(gml)
-    points = REXML::XPath.match(doc, '//pt').filter_map { |point| point_key(point) }
-    return nil if points.empty?
-
-    Digest::SHA256.hexdigest(points.join(';'))
-  rescue REXML::ParseException
-    nil
-  end
-
-  # Rounded so files differing only in float formatting still match.
-  def self.point_key(point)
-    x = point.elements['x']&.text
-    y = point.elements['y']&.text
-    return nil if x.nil? || y.nil?
-
-    format('%<x>.5f,%<y>.5f', x: Float(x), y: Float(y))
-  rescue ArgumentError, TypeError
-    nil
-  end
-
   private
 
   def tempt
@@ -177,7 +154,7 @@ class Tempt1Import
       next @report.failed << "could not fetch #{entry.name}" if path.nil?
 
       gml = path.read
-      print = self.class.fingerprint(gml)
+      print = GmlFingerprint.call(gml)
       next @report.failed << "unparseable: #{entry.name}" if print.nil?
       next if known.include?(print)
 
@@ -213,7 +190,7 @@ class Tempt1Import
 
   def existing_fingerprints
     Tag.where(user_id: tempt.id).or(Tag.where("remote_image LIKE 'temptTag%'"))
-       .find_each.filter_map { |t| self.class.fingerprint(t.gml.to_s) }.to_set
+       .find_each.filter_map { |t| GmlFingerprint.call(t.gml.to_s) }.to_set
   end
 
   # Local checkout, then cache, then the pinned archive. Verified either way:

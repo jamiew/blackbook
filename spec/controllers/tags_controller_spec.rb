@@ -29,6 +29,11 @@ describe TagsController do
       expect(assigns[:tag].user).to eq(user)
     end
 
+    it "accepts the artist credit from the upload form" do
+      post :create, params: { tag: { gml: @gml, author: 'SEEN' } }
+      expect(assigns[:tag].author).to eq('SEEN')
+    end
+
     describe "redirection" do
       it "params[:redirect]=1 should redirect to the tag page" do
         Tag.destroy_all # FIXME: not sure why we're ending up w/ dupe objs??
@@ -84,6 +89,15 @@ describe TagsController do
       FactoryBot.create(:tag, application: 'location_test', location: 'San Francisco')
       get :index, params: { location: 'San Francisco' }
       @should_mention_application.call(/location_test/)
+    end
+
+    it "filters on the credited artist" do
+      matching = FactoryBot.create(:tag, author: 'SEEN')
+      FactoryBot.create(:tag, author: 'KATSU')
+      get :index, params: { author: 'SEEN' }
+      expect(assigns(:tags)).to contain_exactly(matching)
+      expect(response.body).to include('Filtered by author')
+      expect(response.parsed_body.at_css('.tag-card__who').text).to include('SEEN')
     end
 
     it "filters on application (using 'application')" do
@@ -198,7 +212,7 @@ describe TagsController do
     it "shows the final image inside the playback stage without requiring JavaScript" do
       @tag.image.attach(io: StringIO.new('x'), filename: 'still.png', content_type: 'image/png')
       get :show, params: { id: @tag.to_param }
-      html = Nokogiri::HTML(response.body)
+      html = response.parsed_body
       final = html.at_css('.player__stage > a.player__final[data-player-final]')
       expect(final.key?('hidden')).to be(false)
       expect(final.at_css('img')['alt']).to include("tag ##{@tag.id}")

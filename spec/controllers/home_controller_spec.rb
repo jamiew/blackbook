@@ -27,13 +27,15 @@ describe HomeController do
   end
 
   describe "the front page" do
-    it "shows only the featured tags in their selected order and plays the first" do
-      older = FactoryBot.create(:tag)
-      FactoryBot.create(:tag)
-      stub_const('Tag::FEATURED', [older.id])
+    it "keeps the featured order and randomly chooses the tag in the player" do
+      first, second = FactoryBot.create_list(:tag, 2)
+      stub_const('Tag::FEATURED', [first.id, second.id])
+      allow(controller).to receive(:rand).with(2).and_return(1)
+
       get :index
-      expect(assigns(:tags).to_a).to eq([older])
-      expect(assigns(:tag)).to eq(older)
+
+      expect(assigns(:tags).to_a).to eq([first, second])
+      expect(assigns(:tag)).to eq(second)
       expect(response.body).to include('class="browse"')
       expect(response.body).to include('data-preview="/data/')
       expect(response.body).to include('page--quiet')
@@ -52,7 +54,7 @@ describe HomeController do
       expect(assigns(:tags)).to eq([new])
       get :index, params: { set: 'bogus' }
       expect(assigns(:set)).to eq('featured')
-      current = Nokogiri::HTML(response.body).at_css('nav[aria-label="Archive"] a[aria-current="page"]')
+      current = response.parsed_body.at_css('nav[aria-label="Archive"] a[aria-current="page"]')
       expect(current['href']).to eq(root_path)
       expect(response.body).not_to include('href="/?set=popular"')
     end
@@ -63,8 +65,8 @@ describe HomeController do
       drawing = FactoryBot.create(:tag)
       stub_const('Tag::FEATURED', [pictured.id, drawing.id])
 
-      get :index
-      html = Nokogiri::HTML(response.body)
+      get :index, params: { tag: pictured.id }
+      html = response.parsed_body
       final = html.at_css('.player__stage > a.player__final[data-player-final]')
       expect(final.key?('hidden')).to be(false)
       expect(final.at_css('img')['src']).to eq(html.at_css('.tag-card')['data-player-image'])
@@ -76,7 +78,7 @@ describe HomeController do
       drawing = FactoryBot.create(:tag)
       stub_const('Tag::FEATURED', [drawing.id])
       get :index, params: { tag: drawing.id }
-      final = Nokogiri::HTML(response.body).at_css('.player__stage > a.player__final[data-player-final]')
+      final = response.parsed_body.at_css('.player__stage > a.player__final[data-player-final]')
       expect(final.key?('hidden')).to be(true)
       expect(final.at_css('img')).to be_nil
     end
@@ -114,7 +116,7 @@ describe HomeController do
     it "wraps the embedded player's navigation within the displayed grid" do
       first, second = FactoryBot.create_list(:tag, 2)
       stub_const('Tag::FEATURED', [first.id, second.id])
-      get :index
+      get :index, params: { tag: first.id }
 
       html = response.parsed_body
       expect(html.at_css('[data-browse-prev]')['href']).to eq(tag_path(second, set: 'featured'))

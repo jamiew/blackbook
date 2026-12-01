@@ -13,6 +13,6 @@
   .tag-card__body
     %span.tag-card__app= tag.sexy_app_name.presence || 'Upload'
     %span.tag-card__who
-      = tag.user&.login || tag.secret_username || 'anon'
+      = tag.author.presence || tag.user&.login || tag.secret_username || 'anon'
       = '·'
       = "#{timeago(tag.created_at)} ago"

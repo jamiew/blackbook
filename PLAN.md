@@ -72,13 +72,14 @@ app cards, in the recorder.
 - Unsupported front-page formats return 406 instead of raising a 500.
 - Repeated exceptions email on the first and tenth occurrence per hour, per
   app process, instead of on every failing request.
+- Graffiti Analysis: Evan Roth’s official 36-artist tag gallery has a
+  checksum-verified, idempotent importer with original images and attribution.
+  The home page adds the full archive, highlights, repeated series and original
+  collaborators as collections; Featured chooses its player tag at random.
+
 
 ## Next
 
-- [ ] Review more writer captures against [Evan Roth’s archive](https://www.evan-roth.com/~/works/graffiti-analysis/)
-      and its [original project site](https://archive.evan-roth.com/www/sites/graffitianalysis.com/).
-      Roth documents SEEN, TWIST, AMAZE, KETONE, JONONE and KATSU.
-      Confirm file provenance and reuse terms before importing new work.
 
 - [ ] `./script/rehearse-migrations.sh` for `add_views_count_to_tags` too.
 

@@ -32,6 +32,10 @@ module TagsHelper
     link_to secret_username, tags_path(user: secret_username), class: 'username_link anon'
   end
 
+  def author_link(author)
+    link_to author, tags_path(author:), class: 'author_link'
+  end
+
   def application_link(app_name, _opts = {})
     return "[upload]" if app_name.blank?
 

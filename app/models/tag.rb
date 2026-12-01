@@ -59,12 +59,32 @@ class Tag < ApplicationRecord
 
   # Explicit selections stay independent of inconsistent upload metadata.
   NYC = [161, 158, 1399].freeze # KATSU, Jesus Saves, SEEN.
-  SETS = { 'featured' => 'Featured', 'tempt1' => 'Tempt1', 'nyc' => 'NYC', 'latest' => 'Latest' }.freeze
+  GRAFFITI_ANALYSIS_MARKER = "Source: Evan Roth's official Graffiti Analysis 2.0 tag archive".freeze
+  GRAFFITI_ANALYSIS_HIGHLIGHTS = [
+    'SEEN', 'TWIST', 'AMAZE', 'KET ONE', 'JONONE', 'KATSU', 'COCO 144', 'PART1', "L'ATLAS", 'NUG',
+    'SYAN', 'SUN7', 'SWOON', 'David Choe', 'Chris Stain'
+  ].freeze
+  GRAFFITI_ANALYSIS_SERIES = %w[SYAN VERBS MASK OAKLY TEAM].freeze
+  GRAFFITI_ANALYSIS_ORIGINS = ['HELL', 'AVONE', 'JESUS SAVES', 'KATSU'].freeze
+  SETS = {
+    'featured' => 'Featured',
+    'graffiti-analysis' => 'GA Archive',
+    'more-than-ink' => 'More Than Ink',
+    'tag-series' => 'Tag Series',
+    'origins' => 'Origins',
+    'tempt1' => 'Tempt1',
+    'nyc' => 'NYC',
+    'latest' => 'Latest'
+  }.freeze
   SET_DESCRIPTIONS = {
     'featured' => 'Hand-picked graffiti from the GML archive. Replay each drawing or download its original motion data.',
+    'graffiti-analysis' => 'The official Graffiti Analysis 2.0 tag gallery: 103 motion captures by 36 writers and artists.',
+    'more-than-ink' => 'Influential and visually distinct hands from the Graffiti Analysis archive, alive as motion.',
+    'tag-series' => 'Repeated captures by the same writers reveal rhythm, variation and movement across a series.',
+    'origins' => 'Later GML captures by HELL, AVONE, JESUS SAVES and KATSU, the project’s original collaborators.',
     'tempt1' => 'Drawings from TEMPT1’s EyeWriter archive. Replay the tags and download their original GML files.',
-    'nyc' => 'Selected tags by New York writers KATSU, Jesus Saves and SEEN, captured with Graffiti Analysis. Replay and download the original GML.',
-    'latest' => 'The latest uploads to the GML archive, newest first. Browse every page, replay the drawings and download their motion data.'
+    'nyc' => 'Selected tags by New York writers KATSU, Jesus Saves and SEEN, captured with Graffiti Analysis.',
+    'latest' => 'The latest uploads to the GML archive, newest first. Replay and download their motion data.'
   }.freeze
 
   def self.curated(name)
@@ -73,6 +93,14 @@ class Tag < ApplicationRecord
       in_order_of(:id, FEATURED)
     when 'nyc'
       in_order_of(:id, NYC)
+    when 'graffiti-analysis'
+      graffiti_analysis.order(:author, :title, :id)
+    when 'more-than-ink'
+      graffiti_analysis.where(author: GRAFFITI_ANALYSIS_HIGHLIGHTS).order(:author, :title, :id)
+    when 'tag-series'
+      graffiti_analysis.where(author: GRAFFITI_ANALYSIS_SERIES).order(:author, :title, :id)
+    when 'origins'
+      graffiti_analysis.where(author: GRAFFITI_ANALYSIS_ORIGINS).order(:author, :title, :id)
     when 'tempt1'
       # The original EyeWriter archive predates account ownership.
       where(user_id: User.where(login: 'tempt1').select(:id))
@@ -80,6 +108,10 @@ class Tag < ApplicationRecord
     else
       order(created_at: :desc, id: :desc)
     end
+  end
+
+  def self.graffiti_analysis
+    where('description LIKE ?', "%#{sanitize_sql_like(GRAFFITI_ANALYSIS_MARKER)}%")
   end
 
   # Counted when the page, the file or the player payload is loaded, never per

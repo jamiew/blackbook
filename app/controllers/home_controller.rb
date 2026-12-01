@@ -2,13 +2,13 @@ class HomeController < ApplicationController
   def index
     return head :not_acceptable if request.format.symbol && !request.format.html?
 
-    @set = params[:set].presence_in(Tag::SETS.keys) || 'featured'
+    @set = selected_set
     @page = pagination_params.first
     prepare_collection
     @set_title = Tag::SETS.fetch(@set)
     @set_description = Tag::SET_DESCRIPTIONS.fetch(@set)
     @set_description += " Page #{@page}." if @page > 1
-    @canonical_url = root_url(set: (@set unless @set == 'featured'), page: (@page if @page > 1))
+    @canonical_url = root_url(canonical_collection_params)
     @noindex = @page > 1 && @tags.empty?
     @browse = true
     @quiet = true
@@ -50,12 +50,25 @@ class HomeController < ApplicationController
 
   private
 
+  def selected_set
+    params[:set].presence_in(Tag::SETS.keys) || 'featured'
+  end
+
+  def canonical_collection_params
+    { set: (@set unless @set == 'featured'), page: (@page if @page > 1) }.compact
+  end
+
   def prepare_collection
     @browse_context = { set: @set }
     @browse_context[:page] = @page if @page > 1
     scope = Tag.curated(@set).with_attached_image.includes(:user)
     @tags = scope.paginate(page: @page, per_page: 30)
-    # The browse layout plays one tag beside the grid: ?tag=id, or the first.
-    @tag = (scope.find_by(id: params[:tag]) if params[:tag].present?) || @tags.first
+    @tag = (scope.find_by(id: params[:tag]) if params[:tag].present?) || default_collection_tag
+  end
+
+  def default_collection_tag
+    return @tags.first unless @set == 'featured' && @page == 1 && @tags.any?
+
+    @tags.to_a.fetch(rand(@tags.length))
   end
 end

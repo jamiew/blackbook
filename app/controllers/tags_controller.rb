@@ -1,7 +1,7 @@
 require 'English'
 
 class TagsController < ApplicationController
-  TAG_ATTRIBUTES = %i[gml gml_file application description location image existing_application_id].freeze
+  TAG_ATTRIBUTES = %i[gml gml_file application author description location image existing_application_id].freeze
 
   # We allow open access to API #create -- no authentication or forgery protection
   protect_from_forgery except: %i[show latest random create thumbnail validate]
@@ -350,9 +350,9 @@ class TagsController < ApplicationController
   private
 
   def data_browse_context
-    permitted = params.permit(:app, :user, :location, :keywords, :user_id, :has, :from, :who, :year)
+    permitted = params.permit(:app, :user, :author, :location, :keywords, :user_id, :has, :from, :who, :year)
     context = {}
-    search_key = %i[app user location keywords user_id].find { |key| permitted[key].present? }
+    search_key = %i[app user author location keywords user_id].find { |key| permitted[key].present? }
     context[search_key] = permitted[search_key] if search_key
     context[:has] = 'still' if permitted[:has] == 'still'
     context[:from] = 'device' if permitted[:from] == 'device'
@@ -372,6 +372,8 @@ class TagsController < ApplicationController
     elsif context[:user]
       @search_context = { key: :user, value: context[:user],
                           conditions: ["SUBSTRING(gml_uniquekey_hash, -5, 5) = ?", context[:user].gsub('anon-', '')] }
+    elsif context[:author]
+      @search_context = { key: :author, value: context[:author], conditions: ['author = ?', context[:author]] }
     elsif context[:location]
       @search_context = { key: :location, value: context[:location], conditions: ["location LIKE ?", context[:location]] }
     elsif context[:keywords]
@@ -406,8 +408,8 @@ class TagsController < ApplicationController
 
   def load_browse_neighbours
     scope = @browse_scope.includes(:user)
-    if %w[featured nyc].include?(@browse_context[:set])
-      # These small, fixed lists are the only collections materialized in full.
+    if @browse_context[:set].present? && @browse_context[:set] != 'latest'
+      # Curated collections are small enough to preserve their editorial order.
       ids = @browse_scope.pluck(:id)
       position = ids.index(@tag.id)
       @strip = scope.where(id: ids[[position - 8, 0].max..(position + 8)]).to_a
