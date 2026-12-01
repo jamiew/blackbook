@@ -6,8 +6,8 @@ class ApplicationController < ActionController::Base
   # Rate limiting keeps its own store rather than sharing Rails.cache, which is
   # an unconfigured file store backing the expensive Tag#gml_hash GML parse.
   # One host, one Puma process, so an in-memory counter is accurate. It resets
-  # on deploy and is not shared during the two-container rollover; both are
-  # acceptable for a first version. See docs/operations.md.
+  # on deploy and is not shared during a two-container rollover; that is
+  # acceptable because these limits protect anonymous writes, not access.
   RATE_LIMIT_STORE = ActiveSupport::Cache::MemoryStore.new(size: 8.megabytes)
 
   # Rails interpolates a JSONP callback into the response body without escaping

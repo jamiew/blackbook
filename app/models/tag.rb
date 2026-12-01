@@ -68,7 +68,7 @@ class Tag < ApplicationRecord
   GRAFFITI_ANALYSIS_ORIGINS = ['HELL', 'AVONE', 'JESUS SAVES', 'KATSU'].freeze
   SETS = {
     'featured' => 'Featured',
-    'graffiti-analysis' => 'GA Archive',
+    'graffiti-analysis' => 'Graffiti Analysis',
     'more-than-ink' => 'More Than Ink',
     'tag-series' => 'Tag Series',
     'origins' => 'Origins',

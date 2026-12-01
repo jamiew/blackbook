@@ -8,8 +8,7 @@ hand as coordinates and timestamps, replayable by anyone. Writers capture and
 share tags; programmers build things that read them. Live at
 [000000book.com](https://000000book.com).
 
-Rails 8.1 on Ruby 3.4, MySQL 8.4. Beta uses a Docker container managed by
-Kamal; production still uses `./deploy`. Assets use Propshaft and plain ES modules,
+Rails 8.1 on Ruby 3.4 and MySQL 8.4. Assets use Propshaft and plain ES modules,
 with no Node build step.
 
 ## Run it
@@ -56,8 +55,8 @@ Use `bin/format [files]` separately for safe RuboCop corrections.
   The front page keeps labels and controls quiet.
 - `/data/:id` is one tag with a filmstrip of its neighbours. Controls opens the
   pane: looks, live or still, ink mode, effects, data layers.
-- `/apps` plays the newest tag made with each app. `/upload` explains how to
-  make a tag and lets you draw one.
+- `/apps` shows each app’s artwork, falling back to a live archive tag or shared
+  GML image. `/upload` explains how to make a tag and lets you draw one.
 
 ## API
 
@@ -65,25 +64,10 @@ Use `bin/format [files]` separately for safe RuboCop corrections.
   JSON `?preview=1` is for thumbnails; `?player=1` is the site's playback payload.
 - `POST /data` with `gml=` uploads. Details in [docs/api](docs/api/README.md).
 
-## Migrations and data
+## Data safety
 
-Start with `bin/rails data:validate` (read-only; exits non-zero on blockers).
-Rehearse pending migrations with `./script/rehearse-migrations.sh` before applying
-them; it requires production SSH access. Tests use `schema.rb`, not the legacy
-production schema.
-
-Migrations never run automatically on deploy. The repository includes a migration
-that drops `comments`; check the target's migration status and backup first.
-Legacy `gml_objects:save_to_disk` and `gml_objects:fix_missing` tasks write files.
-`tags:delete_missing_data` destroys rows and requires
-`CONFIRM_DELETE=yes-i-have-a-backup`. See [operations](docs/operations.md) before
-running maintenance.
-
-## Deploy
-
-See [deployment](docs/deployment.md) for beta's Kamal setup and the legacy
-production deploy, and [operations](docs/operations.md) for backups, audits,
-resync and migration rehearsal.
+The archive contains irreplaceable public data. Validate the target, backups and
+migration status before any deployed write. Migrations never run automatically.
 
 ## Team
 

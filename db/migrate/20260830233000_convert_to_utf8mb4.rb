@@ -2,9 +2,8 @@ class ConvertToUtf8mb4 < ActiveRecord::Migration[8.1]
   # utf8mb3 cannot store 4-byte characters, so emoji and some CJK have always
   # been silently rejected, and MySQL 8.4 deprecates the charset outright.
   #
-  # utf8mb4_unicode_ci matches the collation compose.yaml and docs/deployment.md
-  # give the database. Every table must share one collation or joins on string
-  # columns fail with "illegal mix of collations".
+  # utf8mb4_unicode_ci matches the collation used by every environment. Every
+  # table must share one collation or joins on string columns fail.
   COLLATION = "utf8mb4_unicode_ci".freeze
 
   APP_TABLES = %w[favorites likes notifications tags users visualizations].freeze

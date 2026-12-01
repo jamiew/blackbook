@@ -9,7 +9,11 @@ describe HomeController do
 
   it "/ works" do
     get :index
-    expect(response.body).to include('Graffiti, captured in motion.')
+    lede = response.parsed_body.at_css('.lede--home')
+    expect(lede.text.squish).to eq(
+      'Graffiti, captured in motion. Open database for Graffiti Markup Language (.gml) files.'
+    )
+    expect([lede.at_css('a').text, lede.at_css('a')['href']]).to eq(['Graffiti Markup Language (.gml)', '/docs'])
     expect(response).to be_successful
   end
 
@@ -57,7 +61,7 @@ describe HomeController do
       get :index
       links = response.parsed_body.css('.sets-nav a').to_h { |link| [link.text.strip, link['href']] }
       expect(links).to include('Featured' => root_path, 'Latest' => tag_set_path('latest'),
-                               'All Data' => tags_path, 'GA Archive' => tag_set_path('graffiti-analysis'),
+                               'All Data' => tags_path, 'Graffiti Analysis' => tag_set_path('graffiti-analysis'),
                                'NYC' => tag_set_path('nyc'))
     end
 

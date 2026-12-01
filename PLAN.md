@@ -17,8 +17,8 @@ app cards, in the recorder.
   Authlogic is test-only. Keep JSON 2 and dependency-constrained major versions;
   retain canvasplayer 6.0.1 because upstream removes existing rendering modes.
 - Cleanup: checks no longer edit files, formatting uses safe corrections, and
-  setup no longer runs migrations or clears logs. Empty initializer templates
-  are gone; API and deployment docs describe current behavior.
+  setup no longer runs migrations or clears logs. API docs describe current
+  behavior; internal deployment and operations runbooks are not published.
 
 - Chrome: instruments row gone, logo given height, `/apps` rebuilt and fixed.
 - Engine: canvasplayer 6.0.1 vendored with `SOURCE`; `player.js` is the glue.
@@ -26,13 +26,15 @@ app cards, in the recorder.
   around a hero composed from tag 10043.
 - Browse: `/` keeps the featured player beside its wall. `/data` and named
   `/data/:collection` views use a larger, quieter full-width grid.
-- Apps: `source_url`, chips, every card and page playing the app's newest tag.
+- Apps: `source_url`, chips, archive-use ranking and real artwork before live-tag fallbacks.
 - Upload: capture apps, a GML recorder, form and API.
 - Search and social: descriptions, canonical, cards, `sitemap.xml`, skip link,
   JSON-LD for the site, archive, tags, apps and docs, docs as markdown, a web
   manifest, and a request spec over all of it.
 - Cleanup: dead icons, placeholders, the ga.js partial, an unused view and a
   stale spec gone; docs rewritten short.
+- Privacy: internal runbooks are neither tracked nor served, and deployment
+  hostnames come from external configuration.
 - The logo without its tagline (Glif variations were tried and dropped);
   headlines smaller, in Fraunces italic to match; a quiet front page; explicit
   previous/next controls that keep the selected tag in place.
@@ -62,8 +64,8 @@ app cards, in the recorder.
 - A small motion chart explains recorded drawing speed beside the tag details.
 - Docs start with GML, its example player and specifications; the API has its
   own section. About pairs its introduction with a smaller featured-image collage.
-- Applications list the most-used capture apps first, with archived-tag counts
-  and a new default illustration where no real artwork is available.
+- Applications list the most-used capture apps first, with archived-tag counts,
+  their original artwork and a shared GML fallback where artwork is missing.
 - Thumbnail replays keep a faint finished drawing underneath the moving line.
 - The browser drawing pad fits the viewport; capture-app cards carry their
   original archive images and have more space around the drawing section.

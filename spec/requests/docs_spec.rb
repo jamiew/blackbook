@@ -90,6 +90,13 @@ RSpec.describe "Docs", type: :request do
       expect(response).to have_http_status(:not_found)
       expect(response.body).to include('No such page')
     end
+
+    it "does not publish internal runbooks" do
+      ['/docs/deployment', '/docs/deployment.md', '/docs/operations', '/docs/operations.md'].each do |path|
+        get path
+        expect(response).to have_http_status(:not_found), "#{path} was served"
+      end
+    end
   end
 
   describe "GET /api" do

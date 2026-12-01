@@ -27,12 +27,15 @@
           -# Only admins are served unapproved apps, so this is a moderation cue.
           - unless app.approved?
             %span.tag-card__id Pending
-          -# The app's newest tag, alive, is its picture. The screenshot stands in
-          -# when nothing in the archive names the app.
-          - if (sample = @samples[app.name])
+          -# Prefer the app's own artwork. A live archive tag fills in when the
+          -# app has none, then the shared GML image covers an unused app.
+          - sample = @samples[app.name]
+          - if app.image.attached?
+            = image_tag attachment_url(app, :image, :medium), alt: app.name, class: 'app-card__art', loading: 'lazy'
+          - elsif sample
             %canvas.tag-card__canvas{ data: { preview: tag_path(sample, format: :json, preview: 1), autoplay: true }, 'aria-label' => "A tag made with #{app.name}" }
           - else
-            = image_tag attachment_url(app, :image, :medium), alt: app.name, loading: 'lazy'
+            = image_tag app.default_image_url(:medium), alt: '', class: 'app-card__art', loading: 'lazy'
         .tag-card__body
           %span.tag-card__title= app.name
           %span.tag-card__app= [app.kind_name.presence, app.authors.presence].compact.join(' · ')

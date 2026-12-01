@@ -80,8 +80,9 @@ jobs:
       # Lets GITHUB_TOKEN push to ghcr.io, so no personal token is needed.
       packages: write
     env:
-      # One place for the address, read by every step below and by deploy.yml.
+      # Connection target and public hostname stay in repository variables.
       BETA_HOST: ${{ vars.BETA_HOST }}
+      BETA_HOSTNAME: ${{ vars.BETA_HOSTNAME }}
 
     steps:
       - uses: actions/checkout@v7
@@ -147,7 +148,7 @@ jobs:
 
       - name: Smoke test the deployed site
         env:
-          URL: https://beta.000000book.com
+          URL: https://${{ vars.BETA_HOSTNAME }}
         run: |
           fail=0
           for path in /up / /data; do

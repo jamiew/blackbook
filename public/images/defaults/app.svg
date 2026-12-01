@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-labelledby="title desc">
+  <title id="title">GML application</title>
+  <desc id="desc">A white motion path with acid yellow capture points on black.</desc>
+  <rect width="900" height="600" fill="#000"/>
+  <path d="M104 416 C174 176 276 502 359 289 S527 105 576 329 S704 488 794 164" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="square"/>
+  <g fill="#e6ff00">
+    <rect x="94" y="406" width="20" height="20"/>
+    <rect x="349" y="279" width="20" height="20"/>
+    <rect x="566" y="319" width="20" height="20"/>
+    <rect x="784" y="154" width="20" height="20"/>
+  </g>
+  <g fill="#fff" font-family="monospace">
+    <text x="48" y="82" font-size="48" font-weight="700">.GML</text>
+    <text x="48" y="552" font-size="22" letter-spacing="5">OPEN MOTION DATA</text>
+  </g>
+</svg>

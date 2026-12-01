@@ -27,6 +27,7 @@ jobs:
       packages: write
     env:
       BETA_HOST: ${{ vars.BETA_HOST }}
+      BETA_HOSTNAME: ${{ vars.BETA_HOSTNAME }}
 
     steps:
       - uses: actions/checkout@v7

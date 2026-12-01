@@ -29,8 +29,7 @@ PROD_APP_PATH="${PROD_APP_PATH:-}"
 
 if [ -z "$PROD_HOST" ] || [ -z "$PROD_USER" ] || [ -z "$PROD_APP_PATH" ]; then
   echo "Set PROD_HOST, PROD_USER and PROD_APP_PATH in .env first." >&2
-  echo "The old ./deploy script uses the ssh alias 'blackbook' and path ~/blackbook/," >&2
-  echo "so PROD_APP_PATH is probably /home/rails/blackbook (confirm before running)." >&2
+  echo "Use the exact deployed path; this script refuses to infer it." >&2
   exit 1
 fi
 [[ "$PROD_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ &&

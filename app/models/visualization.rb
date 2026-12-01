@@ -79,7 +79,7 @@ class Visualization < ApplicationRecord
     attachable.variant :tiny,   resize_to_fill:  [32, 32]
   end
 
-  def default_image_url(_style) = "/images/defaults/app.jpg"
+  def default_image_url(_style) = "/images/defaults/app.svg"
   # Rails 8 validates attachments directly, so the Paperclip-era :if guards on
   # image_file_name are gone. Backfilled images are exempt: some predate these
   # rules and would make otherwise valid records unsaveable.

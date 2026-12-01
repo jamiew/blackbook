@@ -5,6 +5,7 @@
 # directory and a page can share a name without a special case.
 class DocsPage
   ROOT = Rails.root.join("docs").realpath.freeze
+  PRIVATE_SLUGS = %w[deployment operations].freeze
 
   # filter_html because the source is trusted but has no reason to inject
   # markup; safe_links_only blocks javascript: hrefs.
@@ -25,6 +26,7 @@ class DocsPage
   # be able to read, say, config/master.key.
   def self.find(slug)
     slug = slug.to_s.delete_suffix(".md").delete_prefix("/").presence || "README"
+    return if PRIVATE_SLUGS.include?(slug)
 
     ["#{slug}.md", "#{slug}/README.md"].each do |relative|
       path = Pathname.new(File.expand_path(relative, ROOT))
@@ -73,8 +75,7 @@ class DocsPage
     end
   end
 
-  # Deployment and operations are for whoever runs the site, not for someone
-  # reading the API. llms.txt keeps that split.
+  # API, GML and examples are references. Other public pages are background.
   def reference?
     slug.start_with?("api", "gml", "examples") || slug == "README"
   end

@@ -89,7 +89,7 @@ class VisualizationsController < ApplicationController
     @visualizations ||= chipped(which).with_archived_tag_counts.with_attached_image.includes(:user)
                                       .order(Arel.sql('archived_tag_count DESC'), name: :asc, id: :asc)
                                       .paginate(page: @page, per_page: @per_page)
-    @samples = sample_tags(@visualizations.map(&:name))
+    @samples = sample_tags(sample_app_names)
   end
 
   # The chips. They combine: ?kind=javascript&source=open.
@@ -98,6 +98,10 @@ class VisualizationsController < ApplicationController
     scope = scope.open_source if params[:source] == 'open'
     scope = scope.where(is_embeddable: true) if params[:embeddable].present?
     scope
+  end
+
+  def sample_app_names
+    @visualizations.reject { |app| app.image.attached? }.map(&:name)
   end
 
   # The newest tag made with each app, by name, so a card can play one. Tags

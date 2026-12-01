@@ -566,6 +566,7 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 .tag-card__drawing { position: absolute; inset: 0; }
 .tag-card__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tag-card__still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--ground); }
+.app-card__art { display: block; width: 100%; height: 100%; object-fit: contain; background: var(--ground); }
 
 /* Display modes, set on <html> by the dropdown on /data. No attribute is the
    no-JS state: the still, when there is one. */
@@ -689,6 +690,7 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 .lede { padding: 28px 0 8px; max-width: 60ch; }
 .lede--home {
   max-width: none;
+  margin-top: -8px;
   padding: 0 0 8px;
   display: flex;
   align-items: baseline;
@@ -1076,7 +1078,7 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
   .strip__cell { width: 84px; height: 56px; }
   .tag-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .tag-grid--archive { grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); }
-  .lede--home { gap: 6px; }
+  .lede--home { gap: 2px 6px; flex-wrap: wrap; }
   .lede--home .lede__title { font-size: 1.05rem; }
   .lede.lede--home .page__lede { font-size: 0.82rem; }
   .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); }

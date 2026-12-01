@@ -47,6 +47,25 @@ describe VisualizationsController do
       expect(response.body).to include(%(data-preview="/data/#{tag.id}.json?preview=1"))
     end
 
+    it "uses uploaded app artwork before a live sample and a shared fallback otherwise" do
+      @visualization.update!(approved_at: 1.hour.ago)
+      @visualization.image.attach(io: StringIO.new('x'), filename: 'app.png', content_type: 'image/png')
+      create(:tag, application: @visualization.name)
+      unused = create(:visualization, approved_at: 1.hour.ago)
+
+      get :index
+
+      cards = response.parsed_body.css('.tag-card').index_by { |card| card.at_css('.tag-card__title').text }
+      pictured = cards.fetch(@visualization.name)
+      fallback = cards.fetch(unused.name)
+      result = [
+        pictured.at_css('img.app-card__art')['alt'],
+        pictured.at_css('canvas'),
+        fallback.at_css('img.app-card__art')['src']
+      ]
+      expect(result).to eq([@visualization.name, nil, '/images/defaults/app.svg'])
+    end
+
     context "when apps have different archive usage" do
       before do
         @visualization.update!(name: 'Alpha', approved_at: 1.hour.ago)

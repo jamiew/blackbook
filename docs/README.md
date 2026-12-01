@@ -75,5 +75,3 @@ those files. Read the [API documentation](api/README.md) to
 [download](api/downloading-gml.md) or [upload](api/uploading-gml.md) drawings.
 The [OpenAPI specification](/openapi.yaml) describes the HTTP endpoints.
 
-Running your own archive? See [deployment](deployment.md) and
-[operations](operations.md).

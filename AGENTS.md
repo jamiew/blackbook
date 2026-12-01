@@ -1,10 +1,9 @@
 # Working on 000000book
 
 An archive of graffiti motion-capture data (GML) running since 2009. Rails 8.1 on
-Ruby 3.4, MySQL 8.4, deployed as a container by Kamal. No JavaScript build step.
+Ruby 3.4 and MySQL 8.4. No JavaScript build step.
 
-It holds real data for real people: 70,000+ tags and roughly 35 GB of GML files
-and images on a block volume. Most of it cannot be regenerated. Prefer the
+It holds real data for real people. Most of it cannot be regenerated. Prefer the
 cautious option.
 
 ## Setup
@@ -29,9 +28,9 @@ development. For any other name, `RAILS_DEVELOPMENT_HOSTS` in the gitignored
 
 ## Before changing a migration
 
-Run `./script/rehearse-migrations.sh`; it needs SSH to production. The test
-database is built from `schema.rb` and has never resembled production, which is
-still MyISAM and utf8mb3. See [docs/operations.md](docs/operations.md).
+Run `./script/rehearse-migrations.sh`; it needs approved access to a representative
+database. The test database is built from `schema.rb` and does not match the
+legacy schema.
 
 Migrations never run automatically on deploy. The pending set drops the
 `comments` table. Run `bin/rails data:validate` first.
@@ -129,16 +128,12 @@ else is the chrome around them, and it stays quiet.
 
 - Don't run migrations as a side effect of anything.
 - Don't `git add -A`; other agents may be working in the same tree.
-- Don't touch the production droplet or its block volume. Beta runs on its own
-  droplet and volume (the `blackbook-beta*` ones), entirely separate compute
-  and storage.
-- Don't commit secrets. `.kamal/secrets` holds references only; real values live
-  in the gitignored `.kamal/secrets-common` or in Rails encrypted credentials.
+- Don't touch any deployed database or storage without explicit approval.
+- Don't commit secrets. Keep literal values in ignored local files or encrypted
+  credentials.
 - Don't commit server IPs, production resource names or personal details. This
   repo is public; hosts come from `.env` locally and repository variables in CI.
 
 ## More
 
-- [docs/deployment.md](docs/deployment.md)
-- [docs/operations.md](docs/operations.md)
 - [docs/README.md](docs/README.md) for the API and GML documentation

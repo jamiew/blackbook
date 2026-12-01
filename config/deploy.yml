@@ -1,4 +1,4 @@
-# Kamal deploys the app as a container. See docs/deployment.md.
+# Kamal deploys the app as a container. MySQL stays outside the container.
 # MySQL stays a host package on purpose.
 service: blackbook
 image: jamiew/blackbook
@@ -18,7 +18,7 @@ ssh:
 
 proxy:
   ssl: true
-  host: beta.000000book.com
+  host: <%= ENV.fetch("BETA_HOSTNAME") %>
   # Thruster listens on 80 inside the container.
   app_port: 80
   healthcheck:
@@ -77,4 +77,3 @@ aliases:
   tempt1-verify: app exec --reuse "bin/rails tempt1:verify"
   tempt1-import: app exec --reuse "bin/rails tempt1:import"
 
-# Setting the host's MySQL up for this is in docs/deployment.md.

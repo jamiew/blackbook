@@ -3,7 +3,7 @@
 class DocsController < ApplicationController
   def show
     @doc = DocsPage.find(params[:path])
-    return render(template: "docs/missing", status: :not_found) if @doc.nil?
+    return render(template: "docs/missing", formats: [:html], status: :not_found) if @doc.nil?
 
     # Agents and editors want the markdown itself: append .md to any docs URL.
     if request.path.end_with?(".md") || params[:format] == "md"
