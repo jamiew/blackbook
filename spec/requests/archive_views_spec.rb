@@ -16,6 +16,15 @@ RSpec.describe 'archive views' do
     expect(response.parsed_body['id']).to eq(newest.id)
   end
 
+  it 'treats an unspecified response format as the HTML collection' do
+    FactoryBot.create(:tag)
+
+    get '/data/latest', headers: { 'ACCEPT' => '*/*' }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.at_css('h1').text).to eq('Latest')
+  end
+
   it 'routes named collections to the full archive grid' do
     tag = FactoryBot.create(:tag)
     stub_const('Tag::NYC', [tag.id])

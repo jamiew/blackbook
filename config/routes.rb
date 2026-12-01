@@ -28,7 +28,8 @@ Rails.application.routes.draw do
   archive_sets = %w[graffiti-analysis more-than-ink tag-series origins tempt1 nyc latest]
   get '/data/:set', controller: 'tags', action: 'index', as: :tag_set,
                     constraints: lambda { |request|
-                      request.format.html? && archive_sets.include?(request.path_parameters[:set])
+                      archive_sets.include?(request.path_parameters[:set]) &&
+                        (request.path_parameters[:format].blank? || request.format.html?)
                     }
 
   resources :tags, path: 'data' do
