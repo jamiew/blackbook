@@ -2,7 +2,8 @@
   = auto_discovery_link_tag(:rss, params.merge({ format: :rss }), title: page_title)
 - if @set
   - content_for :description, @set_description
-  - content_for :structured_data, json_ld(collection_structured_data)
+  - collection_data = collection_structured_data(@set_title, @set_description, @canonical_url, @tags, @page)
+  - content_for :structured_data, json_ld(collection_data)
 - else
   - content_for :structured_data, json_ld(dataset_structured_data(archive_total))
 

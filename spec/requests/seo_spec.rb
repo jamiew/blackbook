@@ -41,7 +41,7 @@ RSpec.describe 'search, social and agents' do
     expect(response.body).to include('"@type":"SoftwareApplication"')
   end
 
-  it 'gives each collection and page distinct metadata matching its structured data' do
+  it 'gives each collection and page distinct metadata matching its structured data' do # rubocop:disable RSpec/ExampleLength, RSpec/MultipleExpectations
     pages = ['/', '/data/tempt1', '/data/nyc', '/data/latest', '/data/latest?page=2']
     titles = []
     descriptions = []
@@ -49,7 +49,7 @@ RSpec.describe 'search, social and agents' do
     pages.each do |path|
       get path
       expect(response).to have_http_status(:ok), path
-      html = Nokogiri::HTML(response.body)
+      html = response.parsed_body
       title = html.at_css('title').text
       description = html.at_css('meta[name="description"]')['content']
       canonical = "http://www.example.com#{path}"
@@ -80,7 +80,7 @@ RSpec.describe 'search, social and agents' do
       ['/', { set: 'unknown', page: '-2', tag: @tag.id }, '/']
     ].each do |entrypoint, params, path|
       get entrypoint, params: params
-      html = Nokogiri::HTML(response.body)
+      html = response.parsed_body
       canonical = "http://www.example.com#{path}"
       expect(html.at_css('link[rel="canonical"]')['href']).to eq(canonical)
       expect(html.at_css('meta[property="og:url"]')['content']).to eq(canonical)
@@ -90,7 +90,7 @@ RSpec.describe 'search, social and agents' do
     end
   end
 
-  it 'lists only rendered collection members with absolute URLs, page positions and the full total' do
+  it 'lists only rendered collection members with absolute URLs, page positions and the full total' do # rubocop:disable RSpec/ExampleLength, RSpec/MultipleExpectations
     artist = FactoryBot.create(:user, login: 'tempt1')
     tags = FactoryBot.create_list(:tag, 32, user: artist, created_at: 1.day.ago)
     expected_tags = tags.sort_by(&:id).reverse
@@ -122,12 +122,14 @@ RSpec.describe 'search, social and agents' do
     end
   end
 
-  it 'includes canonical collection entry points in the sitemap without a duplicate featured URL' do
+  it 'includes canonical collection entry points in the sitemap without a duplicate featured URL' do # rubocop:disable RSpec/MultipleExpectations
     get '/sitemap.xml'
     expect(response).to have_http_status(:ok)
     urls = Nokogiri::XML(response.body).remove_namespaces!.css('url > loc').map(&:text)
-    expect(urls).to include('http://www.example.com/', 'http://www.example.com/data/tempt1',
-                           'http://www.example.com/data/nyc', 'http://www.example.com/data/latest')
+    expect(urls).to include(
+      'http://www.example.com/', 'http://www.example.com/data/tempt1',
+      'http://www.example.com/data/nyc', 'http://www.example.com/data/latest'
+    )
     expect(urls.grep(/[?&]set=featured/)).to be_empty
     expect(urls.grep(/[?&]set=popular/)).to be_empty
     expect(urls.grep(/[?&]page=/)).to be_empty
