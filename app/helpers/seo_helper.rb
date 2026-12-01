@@ -3,6 +3,21 @@
 module SeoHelper
   PUBLISHER = { '@id' => 'https://fffff.at/#org' }.freeze
 
+  # The link-preview picture for a page about a tag: its own final image when
+  # it has one, otherwise its strokes drawn by TagCard. With nothing to draw,
+  # the page keeps the site card.
+  def og_tag_card(tag, alt)
+    if tag.image.attached?
+      content_for :og_image, tag_thumbnail_url(tag, :large)
+    elsif TagCard.new(tag).drawable?
+      content_for :og_image, tag_card_path(tag)
+      content_for :og_image_size, "#{TagCard::WIDTH}x#{TagCard::HEIGHT}"
+    else
+      return
+    end
+    content_for :og_image_alt, alt
+  end
+
   def collection_structured_data(title, description, canonical_url, tags, page)
     offset = (page - 1) * tags.per_page
     {
@@ -49,7 +64,7 @@ module SeoHelper
   def dataset_structured_data(total)
     {
       '@context' => 'https://schema.org', '@type' => 'Dataset',
-      'name' => '000000book: the Graffiti Markup Language archive',
+      'name' => '000000book: the Graffiti Markup Language database',
       'description' => "Motion-captured graffiti tags as GML files. Each is a writer's hand as timed x and y " \
                        'coordinates, uploaded by capture apps since 2009. Public, no key needed.',
       'url' => tags_url, 'isAccessibleForFree' => true, 'temporalCoverage' => "2009/#{Date.current.year}",

@@ -11,7 +11,7 @@ RSpec.describe 'search, social and agents' do
   # lives in one place.
   it 'gives every page a distinct title, a description, a canonical URL, a card and structured data' do # rubocop:disable RSpec/MultipleExpectations
     pages = ['/', '/data', "/data/#{@tag.id}", '/apps', "/apps/#{@app.id}", '/upload', '/about', '/users',
-             '/docs', '/docs/api/downloading-gml', '/activity']
+             "/users/#{@tag.user.login}", '/docs', '/docs/api/downloading-gml', '/activity']
     titles = pages.map do |path|
       get path
       expect(response).to have_http_status(:ok), path
@@ -30,6 +30,31 @@ RSpec.describe 'search, social and agents' do
       body[%r{<title>([^<]+)</title>}, 1]
     end
     expect(titles.uniq.size).to eq(titles.size), titles.inspect
+  end
+
+  it 'previews a tag with no final image as its own strokes, drawn at card size' do
+    get "/data/#{@tag.id}"
+    card = response.body[/content="([^"]+)" property="og:image"/, 1]
+    expect(card).to eq("http://www.example.com/data/#{@tag.id}/card.png")
+    expect(response.body).to include('content="630" property="og:image:height"')
+
+    get URI(card).path
+    expect(response).to have_http_status(:ok)
+    expect(response.media_type).to eq('image/png')
+    expect(MiniMagick::Image.read(response.body).dimensions).to eq([1200, 630])
+  end
+
+  it 'previews a collection with its first tag' do
+    tempt1 = FactoryBot.create(:user, login: 'tempt1')
+    tag = FactoryBot.create(:tag, user: tempt1)
+    get '/data/tempt1'
+    expect(response.body).to include(%(content="http://www.example.com/data/#{tag.id}/card.png" property="og:image"))
+  end
+
+  it 'has no card to draw for a tag without points' do
+    empty = FactoryBot.create(:tag, data: '<gml><tag><drawing></drawing></tag></gml>')
+    get "/data/#{empty.id}/card.png"
+    expect(response).to have_http_status(:not_found)
   end
 
   it 'describes the archive as a dataset, a tag as a work and an app as software' do

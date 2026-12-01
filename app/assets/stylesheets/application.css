@@ -998,9 +998,10 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 
 /* --- about -------------------------------------------------------------- */
 
-.about__intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: var(--gutter); align-items: center; margin-bottom: 28px; }
+.about__intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gutter); align-items: start; margin-bottom: 28px; }
 .about__intro-copy p { max-width: 64ch; color: var(--dim); }
-.about__hero { margin: 0; border: var(--rule); width: 100%; max-width: 500px; }
+.about__intro-copy .about__defs { margin: 24px 0 0; }
+.about__hero { margin: 0; border: var(--rule); width: 100%; }
 .about__hero img { display: block; width: 100%; height: auto; }
 
 .about__body > p { max-width: 72ch; }
@@ -1027,8 +1028,12 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
   margin-right: 6px;
 }
 
-.about__row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin: 24px 0; }
-.about__row img { max-height: 160px; width: auto; }
+.about__team { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gutter); align-items: center; margin: 32px 0 24px; }
+.about__team .section-head { margin-top: 0; }
+.about__row { display: flex; gap: 16px; align-items: center; }
+.about__row img { min-width: 0; height: auto; }
+.about__row img:first-child { flex: 4 1 0; }
+.about__row img:last-child { flex: 1 1 0; max-width: 112px; }
 
 /* Float helpers a few remaining views still hang on to. */
 .clear { clear: both; }
@@ -1063,7 +1068,7 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
   .browse__player { position: static; }
   .masthead { flex-wrap: wrap; gap: 12px; padding-block: 14px 12px; }
   .masthead__nav { order: 3; width: 100%; }
-  .about__intro { grid-template-columns: minmax(0, 1fr); }
+  .about__intro, .about__team { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* A short window must scroll the whole player, not pin its controls offscreen. */

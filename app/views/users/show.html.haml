@@ -1,4 +1,6 @@
 - @user ||= current_user
+- content_for :description, "Graffiti tags by #{@user.login} on 000000book. Play each one back stroke by stroke, or download the GML."
+- og_tag_card(@tags.first, "Tag ##{@tags.first.id} by #{@user.login}") if @tags.present?
 
 .page__head
   %div

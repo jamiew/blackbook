@@ -1,6 +1,6 @@
 - current_set = local_assigns[:current_set]
 .sets-nav
-  %nav.sets-nav__primary{ 'aria-label' => 'Archive' }
+  %nav.sets-nav__primary{ 'aria-label' => 'Tags' }
     = link_to 'Featured', root_path, class: 'button', 'aria-current' => (current_set == 'featured' ? 'page' : nil)
     = link_to 'Latest', tag_set_path('latest'), class: 'button', 'aria-current' => (current_set == 'latest' ? 'page' : nil)
     = link_to 'All Data', tags_path, class: 'button', 'aria-current' => (current_set.nil? ? 'page' : nil)

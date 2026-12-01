@@ -32,6 +32,9 @@ Rails.application.routes.draw do
                         (request.path_parameters[:format].blank? || request.format.html?)
                     }
 
+  # Link-preview picture for tags without a final image of their own.
+  get '/data/:id/card.png', to: 'tag_cards#show', as: :tag_card, constraints: { id: /\d+/ }, defaults: { format: 'png' }
+
   resources :tags, path: 'data' do
     resources :favorites, only: [:create]
 

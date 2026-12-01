@@ -1,8 +1,6 @@
 - who = tag_author(@tag)
 - content_for :description, "Tag ##{@tag.id}, motion-captured graffiti by #{who}#{" drawn with #{@tag.sexy_app_name}" if @tag.sexy_app_name.present?}. Play it back stroke by stroke, or download the GML."
-- if @tag.image.attached?
-  - content_for :og_image, tag_thumbnail_url(@tag, :large)
-  - content_for :og_image_alt, "Tag ##{@tag.id} by #{who}"
+- og_tag_card(@tag, "Tag ##{@tag.id} by #{who}")
 - content_for :structured_data, json_ld(tag_structured_data(@tag))
 - content_for :head do
   = stylesheet_link_tag 'tag_transitions'

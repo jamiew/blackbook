@@ -88,11 +88,11 @@ describe VisualizationsController do
         expect(apps.map(&:archived_tag_count)).to eq([3, 2, 2, 0])
       end
 
-      it "shows each app's archive count" do
+      it "shows each app's tag count" do
         get :index
         cards = response.parsed_body.css('.tag-card')
         expect(cards.map { |card| card.at_css('.tag-card__who').text }).to eq(
-          ['3 archived tags', '2 archived tags', '2 archived tags', '0 archived tags']
+          ['3 tags', '2 tags', '2 tags', '0 tags']
         )
       end
 

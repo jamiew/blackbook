@@ -1,8 +1,8 @@
-![Tag 10043 from the archive, drawn at marker weight with its skeleton, speed vectors and readouts over it](public/images/about-hero.jpg)
+![Tag 10043, drawn at marker weight with its skeleton, speed vectors and readouts over it](public/images/about-hero.jpg)
 
 # 000000book
 
-An open archive of motion-captured graffiti, running since 2009. Every tag is a
+An open database of motion-captured graffiti, running since 2009. Every tag is a
 [GML](http://fffff.at/gml-week-graffiti-markup-language/) file: the writer's
 hand as coordinates and timestamps, replayable by anyone. Writers capture and
 share tags; programmers build things that read them. Live at
@@ -55,7 +55,7 @@ Use `bin/format [files]` separately for safe RuboCop corrections.
   The front page keeps labels and controls quiet.
 - `/data/:id` is one tag with a filmstrip of its neighbours. Controls opens the
   pane: looks, live or still, ink mode, effects, data layers.
-- `/apps` shows each app’s artwork, falling back to a live archive tag or shared
+- `/apps` shows each app’s artwork, falling back to a live tag or shared
   GML image. `/upload` explains how to make a tag and lets you draw one.
 
 ## API

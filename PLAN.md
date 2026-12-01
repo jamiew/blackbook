@@ -64,7 +64,7 @@ app cards, in the recorder.
 - A small motion chart explains recorded drawing speed beside the tag details.
 - Docs start with GML, its example player and specifications; the API has its
   own section. About pairs its introduction with a smaller featured-image collage.
-- Applications list the most-used capture apps first, with archived-tag counts,
+- Applications list the most-used capture apps first, with tag counts,
   their original artwork and a shared GML fallback where artwork is missing.
 - Thumbnail replays keep a faint finished drawing underneath the moving line.
 - The browser drawing pad fits the viewport; capture-app cards carry their
@@ -78,6 +78,10 @@ app cards, in the recorder.
   checksum-verified, idempotent importer with original images and attribution.
   The official gallery and clearly labeled 000000book curations are full-grid
   collections; Featured chooses its player tag at random.
+- Link previews: tags without a final image, collections, profiles and apps
+  without artwork use a server-drawn 1200x630 card (`/data/:id/card.png`).
+- Copy says "tags", not "archived tags". 404s, including tags whose GML file is
+  gone, no longer log backtraces or send exception mail.
 
 
 ## Next
@@ -87,9 +91,11 @@ app cards, in the recorder.
 
 - [ ] `./script/rehearse-migrations.sh` for `add_source_url_to_visualizations`
       before it ships. Needs SSH to production.
-- [ ] Cards and stills for tags with no attachment. `gml2img.py` in the tempt1
-      worktree already ports the marker model to SVG. Backfilling production
-      needs its own approval.
+- [ ] Run `active_storage:backfill` on the new host: 66,745 tag images are on
+      disk but unattached, so their pages hide the final-image toggle. 3,209
+      files are missing there; spot checks found them missing on the old host
+      too. Needs a backup and its own approval.
+- [ ] Decide what to do with tags that have no drawable points.
 - [ ] Legacy forms: `tags/_form`, `tags/validator`, `users/{edit,new}`,
       `user_sessions/new`, `home/_notifications`, `favorites/index`.
 - [ ] Request specs for the remaining pages; an accessibility sweep with a tool.

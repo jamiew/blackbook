@@ -266,7 +266,7 @@ describe TagsController do
     it "describes itself for search and social, with its still as the card" do
       get :show, params: { id: @tag.to_param }
       expect(response.body).to match(%r{<link href="http://test.host/data/#{@tag.id}" rel="canonical">})
-      expect(response.body).to include('/images/social-card.jpg" property="og:image"')
+      expect(response.body).to include("/data/#{@tag.id}/card.png\" property=\"og:image\"")
       expect(response.body).to match(/content="Tag ##{@tag.id}, motion-captured graffiti[^"]*" name="description"/)
 
       @tag.image.attach(io: StringIO.new('x'), filename: 'still.png', content_type: 'image/png')

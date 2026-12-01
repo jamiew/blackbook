@@ -2,7 +2,7 @@
 
 Graffiti Markup Language (`.gml`) is an open XML format for recording how a
 drawing was made: the points of each stroke, their order and their timestamps.
-Blackbook is an archive of these recordings, not just pictures of finished tags.
+Blackbook collects these recordings, not just pictures of finished tags.
 
 ## A drawing in motion
 
@@ -23,7 +23,7 @@ players, visualizations and new tools. Projects including
 ## Try it
 
 - [Play the tiny example below](#gml-demo): one stroke, three points, two seconds.
-- [Explore the archive](/data) and open a tag to replay a real recording.
+- [Explore the tags](/data) and open one to replay a real recording.
 - [Draw your own GML](/upload) with the browser recorder.
 - [Try Canvasplayer](https://jamiew.github.io/canvasplayer), the open-source
   player used on this site, or explore [applications using GML](/apps).

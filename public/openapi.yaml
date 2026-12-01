@@ -6,11 +6,11 @@ openapi: 3.1.0
 info:
   title: 000000book
   version: "1.0.0"
-  summary: An open archive of Graffiti Markup Language (GML) files.
+  summary: An open database of Graffiti Markup Language (GML) files.
   description: |
     GML records a graffiti tag as timed stroke points, so the same gesture can be
-    replayed by a laser projector, a browser canvas or a robot arm. This archive
-    has been running since 2009.
+    replayed by a laser projector, a browser canvas or a robot arm. The site has
+    been running since 2009.
 
     Everything here is public and anonymous. There is no API key and none is
     needed. All endpoints allow cross-origin requests from any origin, and also
@@ -28,7 +28,7 @@ servers:
 
 tags:
   - name: tags
-    description: GML tags, the archive's primary resource
+    description: GML tags, the primary resource
   - name: apps
     description: Applications that read or write GML
 

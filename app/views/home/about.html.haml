@@ -1,13 +1,14 @@
-- content_for :description, 'What 000000book is: an open archive of motion-captured graffiti, running since 2009, built by F.A.T. Lab. Every tag is a GML file anyone can play back.'
+- content_for :description, 'What 000000book is: an open database of motion-captured graffiti, running since 2009, built by F.A.T. Lab. Every tag is a GML file anyone can play back.'
 - content_for :og_image, '/images/about-featured.jpg'
-- content_for :og_image_alt, 'Four featured final-image captures from the graffiti archive: Katsu 4, Jesus Saves, Seen and She, arranged on black'
+- content_for :og_image_size, '1200x900'
+- content_for :og_image_alt, 'Four featured final-image captures: Katsu 4, Jesus Saves, Seen and She, arranged on black'
 - content_for :structured_data, json_ld('@context' => 'https://schema.org', '@type' => 'AboutPage', 'name' => 'About 000000book', 'url' => about_url, 'mainEntity' => { '@id' => "#{request.base_url}/#website" })
 .about
   .about__intro
     .about__intro-copy
       %h1.page__title About
       %p
-        \#000000book is an open repository for sharing and archiving motion captured graffiti tags.
+        \#000000book is an open repository for sharing and collecting motion captured graffiti tags.
         Tags are saved as digital text files known as GML (Graffiti Markup Language), which can be
         captured through freely available software such as
         #{link_to 'Graffiti Analysis', 'https://www.evan-roth.com/~/works/graffiti-analysis/'} (marker),
@@ -17,45 +18,45 @@
         Graffiti writers are invited to capture and share their own tags, and programmers are invited
         to build new applications and visualizations of the data. The project brings together two
         communities that share an interest in hacking systems, whether found in code or in the city.
+      %dl.about__defs
+        %div
+          %dt #000000
+          %dd
+            %em -adjective.
+            The hexadecimal representation of black, commonly used in mathematics and computer science.
+        %div
+          %dt black book
+          %dd
+            %em -noun.
+            A graffiti artist's sketchbook. Often used to sketch out and plan potential graffiti, and to collect tags from other writers.
+            = link_to '(Wikipedia)', 'http://en.wikipedia.org/wiki/Graffiti_terminology', rel: 'noopener', target: '_blank'
     %figure.about__hero
-      = image_tag '/images/about-featured.jpg', width: 1200, height: 900, alt: 'Four featured final-image captures from the graffiti archive: Katsu 4, Jesus Saves, Seen and She, arranged on black'
+      = image_tag '/images/about-featured.jpg', width: 1200, height: 900, alt: 'Four featured final-image captures: Katsu 4, Jesus Saves, Seen and She, arranged on black'
 
   .about__body
-    %dl.about__defs
-      %div
-        %dt #000000
-        %dd
-          %em -adjective.
-          The hexadecimal representation of black, commonly used in mathematics and computer science.
-      %div
-        %dt black book
-        %dd
-          %em -noun.
-          A graffiti artist's sketchbook. Often used to sketch out and plan potential graffiti, and to collect tags from other writers.
-          = link_to '(Wikipedia)', 'http://en.wikipedia.org/wiki/Graffiti_terminology', rel: 'noopener', target: '_blank'
-
     - if @tags.present?
       .section-head
-        %h2 From the archive
+        %h2 Random tags
         %span.meta= link_to 'View all data →', tags_path
       .tag-grid
         = render partial: 'tags/tag', collection: @tags, as: :tag
 
-    .about__row
-      = image_tag '/images/000000book-handshake.jpg', alt: 'Two hands shaking, one holding a marker and one a keyboard'
-      = image_tag '/images/gml-file.png', alt: 'A GML file'
-
-    .section-head
-      %h2 Team
-    %p
-      The GML and #000000book development team is
-      #{link_to 'Jamie Wilkinson', 'http://jamiedubs.com/'},
-      #{link_to 'Evan Roth', 'https://www.evan-roth.com/'},
-      #{link_to 'Theodore Watson', 'http://www.theowatson.com/'},
-      #{link_to 'Chris Sugrue', 'http://csugrue.com/'} and
-      #{link_to 'Todd Vanderlin', 'http://toddvanderlin.com/'}, all members of the copyleft
-      #{link_to 'F.A.T. Lab', 'http://fffff.at'}. Additional Flash development by
-      #{link_to 'Manolis Perrakis', 'http://art.manorius.com/'}.
+    .about__team
+      %div
+        .section-head
+          %h2 Team
+        %p
+          The GML and #000000book development team is
+          #{link_to 'Jamie Wilkinson', 'http://jamiedubs.com/'},
+          #{link_to 'Evan Roth', 'https://www.evan-roth.com/'},
+          #{link_to 'Theodore Watson', 'http://www.theowatson.com/'},
+          #{link_to 'Chris Sugrue', 'http://csugrue.com/'} and
+          #{link_to 'Todd Vanderlin', 'http://toddvanderlin.com/'}, all members of the copyleft
+          #{link_to 'F.A.T. Lab', 'http://fffff.at'}. Additional Flash development by
+          #{link_to 'Manolis Perrakis', 'http://art.manorius.com/'}.
+      .about__row
+        = image_tag '/images/000000book-handshake.jpg', alt: 'Two hands shaking, one holding a marker and one a keyboard'
+        = image_tag '/images/gml-file.png', alt: 'A GML file'
 
     .specs
       .specs__row
