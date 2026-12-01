@@ -3,14 +3,15 @@
 - collection_data = collection_structured_data(page_title, @set_description, @canonical_url, @tags, @page)
 - content_for :structured_data, json_ld(collection_data)
 
-.lede.lede--home
-  %h1.lede__title Graffiti, captured in motion.
-  %p.page__lede
-    Open database for #{link_to 'Graffiti Markup Language (.gml)', docs_path} files.
-
 = render 'tags/sets_nav', current_set: 'featured'
 
 .collection-head
+  -# First in the source for heading order; CSS moves it to the end of the row.
+  .lede.lede--home
+    %h1.lede__title Graffiti, captured in motion.
+    - claim = archive_total_claim
+    %p.page__lede
+      Open database of #{"#{claim} " if claim}#{link_to 'Graffiti Markup Language (.gml)', docs_path} files.
   %h2= @set_title
   %span.meta= pluralize(number_with_delimiter(@tags.total_entries), 'tag')
   = render 'tags/collection_info', set: @set, description: @set_description

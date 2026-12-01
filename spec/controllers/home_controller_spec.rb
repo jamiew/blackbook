@@ -11,7 +11,7 @@ describe HomeController do
     get :index
     lede = response.parsed_body.at_css('.lede--home')
     expect(lede.text.squish).to eq(
-      'Graffiti, captured in motion. Open database for Graffiti Markup Language (.gml) files.'
+      'Graffiti, captured in motion. Open database of Graffiti Markup Language (.gml) files.'
     )
     expect([lede.at_css('a').text, lede.at_css('a')['href']]).to eq(['Graffiti Markup Language (.gml)', '/docs'])
     expect(response).to be_successful

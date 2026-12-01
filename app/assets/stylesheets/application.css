@@ -657,12 +657,22 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 .sets-nav__primary { display: flex; flex-wrap: wrap; gap: 8px; }
 .sets-nav__primary .button[aria-current] { color: #000; background: var(--accent); border-color: var(--accent); }
 .sets-nav .sets-nav__collections { margin-left: auto; }
-.collection-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
+/* Positioned so the set info panel can open over the grid instead of pushing it down. */
+.collection-head { position: relative; display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
 .collection-head h1, .collection-head h2 { font-size: 1.2rem; margin: 0; }
 .collection-info { color: var(--dim); }
-.collection-info[open] { flex-basis: 100%; }
 .collection-info summary { cursor: pointer; width: fit-content; min-height: 44px; display: list-item; align-content: center; font-family: var(--mono); font-size: var(--meta-size); }
 .collection-info summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.collection-info__body {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  width: min(75ch, 100%);
+  padding: 12px 14px 4px;
+  background: var(--surface);
+  border: var(--rule);
+}
 .collection-info p { max-width: 75ch; margin: 0 0 8px; }
 .collection-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .collection-pagination a { min-height: 44px; }
@@ -686,27 +696,26 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 
 /* --- home --------------------------------------------------------------- */
 
-/* Keep the introduction short so the drawings stay above the fold. */
 .lede { padding: 28px 0 8px; max-width: 60ch; }
+.lede__title { font-size: 1.4rem; margin-bottom: 8px; }
+.lede .page__lede { margin-bottom: 14px; }
+/* The introduction shares the collection row, after the set's name and count. */
 .lede--home {
+  order: 1;
+  margin-left: auto;
+  padding: 0;
   max-width: none;
-  margin-top: -28px;
-  padding: 0 0 8px;
   display: flex;
   align-items: baseline;
-  justify-content: flex-start;
   gap: 10px;
-  flex-wrap: nowrap;
 }
-.lede--home > div, .lede--home .page__lede { max-width: none; }
 .lede--home .lede__title { font-size: 1.15rem; margin: 0; }
 .lede.lede--home .page__lede {
   margin: 0;
+  max-width: none;
   font-size: 0.9rem;
   white-space: nowrap;
 }
-.lede__title { font-size: 1.4rem; margin-bottom: 8px; }
-.lede .page__lede { margin-bottom: 14px; }
 
 /* A bordered box with a small mono heading, used by the writer profile. */
 .panel { border: var(--rule); background: var(--surface); padding: 14px; }
@@ -1078,7 +1087,7 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
   .strip__cell { width: 84px; height: 56px; }
   .tag-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .tag-grid--archive { grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); }
-  .lede--home { gap: 2px 6px; flex-wrap: wrap; margin-top: -8px; }
+  .lede--home { gap: 2px 6px; flex-wrap: wrap; flex-basis: 100%; margin-left: 0; }
   .lede--home .lede__title { font-size: 1.05rem; }
   .lede.lede--home .page__lede { font-size: 0.82rem; }
   .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); }

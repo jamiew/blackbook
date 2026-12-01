@@ -1,13 +1,15 @@
+-# Opens as a panel over the grid so the page below does not move.
 %details.collection-info
   %summary About this set
-  %p= description
-  - if %w[nyc graffiti-analysis more-than-ink tag-series origins].include?(set)
-    %p
-      - if set == 'graffiti-analysis'
-        Imported from the project’s official motion-capture gallery.
-      - else
-        Curated by 000000book from the project’s official motion captures.
-      = link_to 'About Graffiti Analysis', 'https://www.evan-roth.com/~/works/graffiti-analysis/'
-      = "// #{link_to 'source gallery', 'https://archive.evan-roth.com/www/sites/graffitianalysis.com/tags/'}".html_safe
-  - elsif set == 'tempt1'
-    %p= link_to 'TEMPT1 archive sources', 'https://github.com/jamiew/tempt1-archive'
+  .collection-info__body
+    %p= description
+    - if %w[nyc graffiti-analysis more-than-ink tag-series origins].include?(set)
+      %p
+        - if set == 'graffiti-analysis'
+          Imported from the project’s official motion-capture gallery.
+        - else
+          Curated by 000000book from the project’s official motion captures.
+        = link_to 'About Graffiti Analysis', 'https://www.evan-roth.com/~/works/graffiti-analysis/'
+        = "// #{link_to 'source gallery', 'https://archive.evan-roth.com/www/sites/graffitianalysis.com/tags/'}".html_safe
+    - elsif set == 'tempt1'
+      %p= link_to 'TEMPT1 archive sources', 'https://github.com/jamiew/tempt1-archive'

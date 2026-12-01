@@ -41,4 +41,14 @@ describe ApplicationHelper do
       expect(helper.tag_author(tag)).to eq('SEEN')
     end
   end
+
+  describe '#archive_total_claim' do
+    it 'rounds down to a step of 5,000 so the claim is never an overstatement' do
+      claims = [75_664, 75_000, 5_001, 5_000].map do |total|
+        allow(helper).to receive(:archive_total).and_return(total)
+        helper.archive_total_claim
+      end
+      expect(claims).to eq(['over 75,000', 'over 70,000', 'over 5,000', nil])
+    end
+  end
 end

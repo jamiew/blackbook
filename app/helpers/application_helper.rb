@@ -107,6 +107,13 @@ module ApplicationHelper
     Rails.cache.fetch('archive_total', expires_in: 5.minutes) { Tag.count }
   end
 
+  # "over 75,000" for the homepage. Rounded down to a step of 5,000 so the claim
+  # stays true as tags come and go; nil while the archive is too small to brag.
+  def archive_total_claim
+    floor = (archive_total - 1) / 5_000 * 5_000
+    "over #{number_with_delimiter(floor)}" if floor.positive?
+  end
+
   def pagination(collection = nil)
     collection.nil? ? will_paginate : will_paginate(collection)
   end
