@@ -478,6 +478,14 @@ describe TagsController do
       expect(response.body).to match(/Validating Tag ##{@tag.id}/)
     end
 
+    it "applauds valid GML" do
+      @tag = FactoryBot.create(:tag)
+      allow_any_instance_of(Tag).to receive(:validate_gml)
+      allow_any_instance_of(Tag).to receive(:validation_results).and_return({})
+      post :validate, params: { id: @tag.id }
+      expect(response.body).to include('src="/images/applause.gif"')
+    end
+
     it "presents form for submitting GML if no tag data" do
       post :validate
       expect(response).to be_successful

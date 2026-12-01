@@ -56,7 +56,7 @@
       - if @tag.validation_results.values.flatten.blank?
         .congratulations
           Congratulations! Your GML is valid!
-          = image_tag('applause.gif')
+          = image_tag('/images/applause.gif', alt: '')
       - else
         %dl
           - @tag.validation_results.each do |key,values|

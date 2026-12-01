@@ -35,6 +35,10 @@ module Blackbook4
     # overwrites tags with fixtures.
     config.x.gml_data_dir = Rails.root.join("data")
 
+    # A tag whose .gml file is gone cannot be shown, so it answers like any
+    # other missing page instead of a 500.
+    config.action_dispatch.rescue_responses['MissingDataError'] = :not_found
+
     # 8.1 default is :raise. The GML upload API deliberately takes a caller-supplied
     # `?redirect_to=` with `allow_other_host: true`, so a scheme-less value like
     # "example.com" is an expected input, not an attack we can reject.

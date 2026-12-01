@@ -115,9 +115,14 @@ Rails.application.configure do
   # The gem's grouping expiry slides on every error, so it cannot provide
   # reminders during a continuous failure. Send occurrences 1 and 10 per fixed
   # hour instead; the first recurrence after expiry starts the next hour.
+  # Anything Rails answers with a 404 is a missing page, not a bug, so it never mails.
+  throttle = ExceptionNotificationThrottle.new
   config.middleware.use ExceptionNotification::Rack,
     ignore_exceptions: ['ActionController::BadRequest'] + ExceptionNotifier.ignored_exceptions,
-    ignore_if: ExceptionNotificationThrottle.new,
+    ignore_if: lambda { |env, exception|
+      ActionDispatch::ExceptionWrapper.status_code_for_exception(exception.class.name) == 404 ||
+        throttle.call(env, exception)
+    },
     email: {
       email_prefix: "[blackbook-prod] ",
       # The SES-verified sender, same as every other mailer. Hardcoding
