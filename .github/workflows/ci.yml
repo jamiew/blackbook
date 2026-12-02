@@ -40,6 +40,11 @@ jobs:
         with:
           bundler-cache: true
 
+      # Link-preview cards are drawn with ImageMagick, as in the Dockerfile.
+      # The ubuntu-24.04 image no longer ships it.
+      - name: Install ImageMagick
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends imagemagick
+
       - name: Run tests
         env:
           RAILS_ENV: test
