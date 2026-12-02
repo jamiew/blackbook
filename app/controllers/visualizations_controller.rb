@@ -4,8 +4,6 @@ class VisualizationsController < ApplicationController
   before_action :require_owner, only: %i[edit update destroy]
   before_action :require_user, only: %i[new create]
 
-  respond_to :html, :js, :xml, :json
-
   def index
     set_page_title "GML applications"
     current_objects
@@ -15,10 +13,10 @@ class VisualizationsController < ApplicationController
   def show
     set_page_title "#{@visualization.name}, a GML application"
     @sample = sample_tags([@visualization.name])[@visualization.name]
-    respond_with @visualization do |format|
-      format.html {}
-      format.js
-      format.xml
+    respond_to do |format|
+      format.html
+      format.json { render json: @visualization }
+      format.xml { render xml: @visualization }
     end
   end
 
@@ -34,16 +32,12 @@ class VisualizationsController < ApplicationController
 
   def create
     @visualization = current_user.visualizations.new(visualization_parameters)
-    respond_with @visualization do |format|
-      format.html do
-        if @visualization.save
-          flash[:notice] = "Application created"
-          redirect_to visualization_path(@visualization)
-        else
-          flash[:error] = "Errors creating application"
-          render :new
-        end
-      end
+    if @visualization.save
+      flash[:notice] = "Application created"
+      redirect_to visualization_path(@visualization)
+    else
+      flash[:error] = "Errors creating application"
+      render :new
     end
   end
 

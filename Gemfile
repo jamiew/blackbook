@@ -28,12 +28,10 @@ gem 'haml'
 gem 'bcrypt', '~> 3.1'
 gem 'scrypt', '~> 3.0'
 
-# API/Controllers
-gem 'responders', '~> 3.0'
 # Covers read API responses and OPTIONS before routing and beta authentication.
 gem 'rack-cors'
 
-# Legacy *_file_name columns stay until the Active Storage backfill finishes.
+# Active Storage variants (thumbnails) and the link-preview cards.
 gem 'image_processing', '~> 2.1'
 # image_processing 2.x does not include the configured MiniMagick backend.
 gem 'mini_magick'
@@ -50,8 +48,7 @@ gem 'dotenv-rails', groups: [:development, :test]
 gem 'lograge'
 gem 'exception_notification'
 
-# Ruby 3.4+ stdlib gems now need to be explicit
-gem 'bigdecimal'
+# Hash.from_xml parses GML through REXML, which left Ruby's default gems in 3.4.
 gem 'rexml'
 
 group :development, :test do
@@ -61,11 +58,6 @@ group :development, :test do
   gem 'rubocop', require: false
   gem 'rubocop-rails', require: false
   gem 'rubocop-rspec', require: false
-end
-
-group :test do
-  # Builds legacy scrypt hashes for authentication compatibility specs.
-  gem 'authlogic', require: false
 end
 
 group :development do

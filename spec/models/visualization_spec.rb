@@ -23,8 +23,8 @@ RSpec.describe Visualization, type: :model do
   end
 
   describe "API output" do
-    # /apps/:id.json and .xml exist by accident, via the responders gem falling
-    # back to api_behavior. This makes sure they only ever serve chosen fields.
+    # /apps/:id.json and .xml serialize the record. This makes sure they only
+    # ever serve chosen fields.
     it "classifies every column as either public or private" do
       classified = described_class::PUBLIC_ATTRIBUTES + described_class::PRIVATE_ATTRIBUTES
       unclassified = described_class.column_names - classified

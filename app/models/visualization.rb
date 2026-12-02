@@ -1,10 +1,9 @@
 class Visualization < ApplicationRecord
   # Attributes the API publishes, in schema order.
   #
-  # /apps/:id.json and .xml were never deliberately written. The controller
-  # declares `respond_to :xml, :json`, no matching templates exist, and the
-  # responders gem falls back to api_behavior, which dumped the whole record.
-  # This pins the shape. Internal owner ids stay out, matching Tag.
+  # /apps/:id.json and .xml were never deliberately written: they once fell
+  # back to dumping the whole record. This pins the shape. Internal owner ids
+  # stay out, matching Tag.
   PUBLIC_ATTRIBUTES = %w[
     id approved_at authors created_at description download
     embed_callback embed_code embed_params embed_url
@@ -107,8 +106,8 @@ class Visualization < ApplicationRecord
     KINDS.rassoc(kind)&.first || kind
   end
 
-  # Forced rather than left to the caller, so the responders fallback in
-  # VisualizationsController cannot publish a column nobody meant to publish.
+  # Forced rather than left to the caller, so /apps/:id.json cannot publish a
+  # column nobody meant to publish.
   def as_json(opts = {}) = super(opts.merge(only: PUBLIC_ATTRIBUTES))
 
   # Built from attributes like Tag#to_xml, not from super: Rails 8 dropped

@@ -122,6 +122,16 @@ describe VisualizationsController do
       expect(response).to be_successful
     end
 
+    it "serves only the public fields as JSON and XML" do
+      get :show, params: { id: @visualization.id, format: 'json' }
+      expect(response.parsed_body.keys).to match_array(Visualization::PUBLIC_ATTRIBUTES)
+
+      get :show, params: { id: @visualization.id, format: 'xml' }
+      expect(response.media_type).to eq('application/xml')
+      expect(response.body).to include("<name>#{@visualization.name}</name>")
+      expect(response.body).not_to include('user-id')
+    end
+
     it "plays the newest tag made with the app" do
       create(:tag, gml_application: @visualization.name)
       newest = create(:tag, application: @visualization.name)

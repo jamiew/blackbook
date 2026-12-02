@@ -109,8 +109,6 @@ else is the chrome around them, and it stays quiet.
   4-byte data, it silently corrupts it.
 - **`/up` is excluded from `force_ssl`.** Without that the proxy's health check
   sees a 301 and no deploy ever completes.
-- **`authlogic` is still in the Gemfile,** with `require: false`, only so a spec
-  can build a real scrypt hash to test legacy login against.
 - **`variant_processor` is `:mini_magick`, not the Rails 8 default of `:vips`.**
   ImageMagick is what the app has always used and what both the Dockerfile and a
   plain macOS setup already have.

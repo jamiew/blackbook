@@ -1,16 +1,16 @@
 require 'rails_helper'
 
 # Every account created before the move off Authlogic has only an scrypt hash.
-# If this file goes red, those users cannot log in, so it deliberately builds
-# its fixture with Authlogic's own provider rather than trusting a constant.
+# If this file goes red, those users cannot log in, so the fixture is a hash
+# Authlogic's own SCrypt provider produced, not one rebuilt by our code.
 RSpec.describe User, '#authenticate_legacy_scrypt' do
   let(:password) { 'correct horse' }
   let(:salt)     { 'abc123salt' }
 
-  # How Authlogic wrote crypted_password: encrypt(raw_password, salt).
+  # Authlogic::CryptoProviders::SCrypt.encrypt('correct horse', 'abc123salt'),
+  # recorded with authlogic 6 before the gem was removed.
   let(:scrypt_hash) do
-    require "#{Gem::Specification.find_by_name('authlogic').gem_dir}/lib/authlogic/crypto_providers/scrypt"
-    Authlogic::CryptoProviders::SCrypt.encrypt(password, salt)
+    '400$8$78$8ba0464e0041e5c5$3bc509f51cda936478440edfdecec40b0d76a839157e8a3ef755918bf866a9e5'
   end
 
   let(:legacy_user) do
