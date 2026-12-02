@@ -12,6 +12,11 @@ RSpec.describe 'ApplicationController#pagination_params' do
     end
   end
 
+  it 'bounds a page too large for a SQL offset' do
+    get '/activity?page=99999999999999999999'
+    expect(response.status).to be < 500
+  end
+
   it 'links the RSS feed for a filtered list to that list' do
     get "/data?author=#{tag.author}&year=2026"
     href = response.body[%r{<link[^>]+type="application/rss\+xml"[^>]*>}][/href="([^"]+)"/, 1]

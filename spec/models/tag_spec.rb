@@ -274,6 +274,18 @@ RSpec.describe Tag, type: :model do
 
       expect(tag.player_data[:strokes].first[:points].size).to eq(1)
     end
+
+    it 'keeps drawing when legacy client metadata has mixed content' do
+      tag = FactoryBot.create(:tag, gml: <<~GML)
+        <gml><tag>
+          <header><client><name>Legacy app</name> /* comment */</client></header>
+          <drawing><stroke><pt><x>0.25</x><y>0.5</y><time>0</time></pt></stroke></drawing>
+        </tag></gml>
+      GML
+
+      expect(tag.player_data[:strokes].first[:points]).to eq([[0.25, 0.5, 0.0]])
+      expect(tag.player_data[:client]).to be_nil
+    end
   end
 
   describe '.curated' do

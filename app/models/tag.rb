@@ -221,39 +221,21 @@ class Tag < ApplicationRecord
   end
 
   def build_player_data
-    drawing = gml_hash.dig('gml', 'tag', 'drawing') || gml_hash.dig('GML', 'tag', 'drawing') || {}
-    header  = gml_hash.dig('gml', 'tag', 'header') || gml_hash.dig('GML', 'tag', 'header') || {}
-    env     = gml_hash.dig('gml', 'tag', 'environment') || gml_hash.dig('GML', 'tag', 'environment') || {}
-    up      = env['up']
-
-    # EyeWriter stores several drawing sections in one capture.
-    strokes = Array.wrap(drawing).compact.flat_map { |layer| Array.wrap(layer['stroke']) }.filter_map do |stroke|
-      next if stroke.blank?
-
-      points = Array.wrap(stroke['pt']).filter_map do |pt|
-        next if pt.blank?
-
-        x = Float(pt['x'], exception: false)
-        y = Float(pt['y'], exception: false)
-        next if x.nil? || y.nil?
-
-        [x.round(5), y.round(5), (Float(pt['time'], exception: false) || 0.0).round(4)]
-      end
-      next if points.empty?
-
-      { color: stroke['color'], brush: Float(stroke['brush'] || stroke['stroke_size'], exception: false),
-        drips: ActiveModel::Type::Boolean.new.cast(stroke['dripping']) || false, points: points }
-    end
+    drawing, header, env = player_gml_parts
+    up = env['up']
+    screen = hash_node(env['screenBounds'])
+    client = hash_node(header['client'])
+    strokes = player_strokes(drawing)
 
     { id: id,
       app: sexy_app_name.presence,
-      screen: { x: Float(env.dig('screenBounds', 'x'), exception: false),
-                y: Float(env.dig('screenBounds', 'y'), exception: false) },
+      screen: { x: Float(screen['x'], exception: false),
+                y: Float(screen['y'], exception: false) },
       # Which way was up, so the client can settle rotation with the same
       # function the reference player uses. `rotate` stays for older clients.
       up: up.is_a?(Hash) ? { x: Float(up['x'], exception: false), y: Float(up['y'], exception: false) } : nil,
       rotate: landscape_capture?(env),
-      client: header.dig('client', 'name'),
+      client: client['name'],
       strokes: strokes }
   end
 
@@ -302,8 +284,8 @@ class Tag < ApplicationRecord
   # device was held sideways and the points need a quarter turn. This is per
   # capture, not per app: one phone app wrote both orientations over the years.
   def landscape_capture?(env = nil)
-    env ||= gml_hash.dig('gml', 'tag', 'environment') || gml_hash.dig('GML', 'tag', 'environment') || {}
-    up = env['up'] || {}
+    env = player_gml_parts.last if env.nil?
+    up = hash_node(hash_node(env)['up'])
     x = Float(up['x'], exception: false) || 0.0
     y = Float(up['y'], exception: false) || 0.0
     x.abs > y.abs
@@ -442,6 +424,41 @@ class Tag < ApplicationRecord
   end
 
   private
+
+  def player_gml_parts
+    source = hash_node(gml_hash)
+    root = hash_node(source['gml'] || source['GML'])
+    tag = hash_node(root['tag'])
+    [tag['drawing'], hash_node(tag['header']), hash_node(tag['environment'])]
+  end
+
+  # EyeWriter stores several drawing sections in one capture.
+  def player_strokes(drawing)
+    strokes = Array.wrap(drawing).compact.flat_map do |layer|
+      layer.is_a?(Hash) ? Array.wrap(layer['stroke']) : []
+    end
+    strokes.filter_map do |stroke|
+      next unless stroke.is_a?(Hash)
+
+      points = Array.wrap(stroke['pt']).filter_map do |pt|
+        next unless pt.is_a?(Hash)
+
+        x = Float(pt['x'], exception: false)
+        y = Float(pt['y'], exception: false)
+        next if x.nil? || y.nil?
+
+        [x.round(5), y.round(5), (Float(pt['time'], exception: false) || 0.0).round(4)]
+      end
+      next if points.empty?
+
+      { color: stroke['color'], brush: Float(stroke['brush'] || stroke['stroke_size'], exception: false),
+        drips: ActiveModel::Type::Boolean.new.cast(stroke['dripping']) || false, points: points }
+    end
+  end
+
+  def hash_node(value)
+    value.is_a?(Hash) ? value : {}
+  end
 
   def create_notification
     Notification.create(subject: self, verb: 'created', user: user)

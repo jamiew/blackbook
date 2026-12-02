@@ -13,6 +13,7 @@ class ApplicationController < ActionController::Base
   # it, as `/**/name(...)`. Anything that is not a plain function name is
   # dropped rather than reflected back at whoever asked for it.
   JSONP_CALLBACK = /\A[A-Za-z_$][\w$.]{0,63}\z/
+  MAX_PAGE = 10_000
 
   # Beta gate, off unless both are set. Here rather than in nginx because
   # kamal-proxy owns 80 and 443 and has no basic auth. To turn it on, add both
@@ -73,7 +74,8 @@ class ApplicationController < ActionController::Base
   def pagination_params(per_page: 20)
     requested_per_page = integer_param(:per_page)
     per_page = [requested_per_page, 100].min if requested_per_page&.positive?
-    [[integer_param(:page) || 1, 1].max, per_page]
+    page = (integer_param(:page) || 1).clamp(1, MAX_PAGE)
+    [page, per_page]
   end
 
   # A query parameter as an integer, or nil. Scanners send `page[x]=1`, which
