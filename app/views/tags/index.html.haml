@@ -1,5 +1,5 @@
 - unless @set
-  = auto_discovery_link_tag(:rss, url_for(request.query_parameters.except('page').merge(format: :rss, only_path: true)), title: page_title)
+  - content_for :head, auto_discovery_link_tag(:rss, url_for(request.query_parameters.except('page').merge(format: :rss, only_path: true)), title: page_title)
 - if @set
   - content_for :description, @set_description
   - og_tag_card(@tags.first, "#{@set_title}: tag ##{@tags.first.id} by #{tag_author(@tags.first)}") if @tags.any?
@@ -36,7 +36,7 @@
   .filters
     - if @applications
       %form{ method: 'get', action: tags_path }
-        %label.meta{ for: 'app', style: 'margin: 0' } Filter by app
+        %label.meta{ for: 'app' } Filter by app
         = select_tag :app, "<option value=''>All applications</option>".html_safe + options_from_collection_for_select(@applications, 'name', 'name', (CGI.unescape(params[:app].to_s) rescue '')), id: 'app'
         = submit_tag 'Apply', name: nil
     .filters__spacer
@@ -50,7 +50,7 @@
         %option{ value: 'pip' } ⧉ Picture in picture
         %option{ value: 'hover' } ⇄ Drawing, still on hover
     - if current_user
-      = link_to '+ Upload GML', new_tag_path, class: 'button button--solid'
+      = link_to '+ Upload GML', new_tag_path, class: 'button'
 
   - keys = %w[has from who year]
   .chips{ role: 'group', 'aria-label' => 'Filter' }
@@ -69,5 +69,5 @@
 - else
   .tag-grid.tag-grid--archive
     = render partial: 'tags/tag', collection: @tags, as: :tag
-  %nav{ 'aria-label' => 'Pagination', style: 'margin-top: 28px' }
+  %nav{ 'aria-label' => 'Pagination' }
     = pagination

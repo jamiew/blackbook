@@ -9,7 +9,7 @@ describe HomeController do
 
   it "/ works" do
     get :index
-    lede = response.parsed_body.at_css('.lede--home')
+    lede = response.parsed_body.at_css('.lede')
     expect(lede.text.squish).to eq(
       'Graffiti, captured in motion. Open database of Graffiti Markup Language (.gml) files.'
     )

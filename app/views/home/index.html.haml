@@ -1,4 +1,4 @@
-= auto_discovery_link_tag(:rss, { format: :rss, controller: 'tags', action: 'index' }, title: '#000000book: Latest Tags')
+- content_for :head, auto_discovery_link_tag(:rss, tags_url(format: :rss), title: '#000000book: Latest Tags')
 - content_for :description, @set_description
 - collection_data = collection_structured_data(page_title, @set_description, @canonical_url, @tags)
 - content_for :structured_data, json_ld(collection_data)
@@ -7,7 +7,7 @@
 
 .collection-head
   -# First in the source for heading order; CSS moves it to the end of the row.
-  .lede.lede--home
+  .lede
     %h1.lede__title Graffiti, captured in motion.
     - claim = archive_total_claim
     %p.page__lede

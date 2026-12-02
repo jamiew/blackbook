@@ -1,10 +1,11 @@
-- new_record = !@tag.new_record?
+.page__head
+  %div
+    %p.crumb= link_to '← All data', tags_path
+    %h1.page__title Upload a tag
+    %p.page__lede= link_to 'Or draw one in the browser', upload_path
 
-.full.centered
-  %h2= (@tag.new_record? ? 'Adding new tag' : "Editing Tag ##{@tag.id}")
-  = link_to '&larr; back to all tags'.html_safe, tags_path
-
-  = form_for @tag, url: (@tag.new_record? ? tags_path : tag_path(@tag)), method: (@tag.new_record? ? :post : :put), html: { multipart: true } do |form|
-    = render partial: "form", object: form
-    %p.buttons
-      = form.submit @tag.new_record? ? "Create" : 'Save'
+.form-page
+  = render 'layouts/error_messages', target: @tag
+  = form_for @tag, html: { multipart: true } do |f|
+    = render 'form', f: f
+    %p.actions= f.submit 'Upload'

@@ -7,9 +7,9 @@ metadata only.
 New to the file format? Start with [What is GML?](../README.md).
 This page covers the Blackbook web service, not the GML specification.
 
-- [Downloading GML](downloading-gml.md) — per-tag formats, `/latest`, `/random`
+- [Downloading GML](downloading-gml.md): per-tag formats, `/latest`, `/random`
   and the filters the index accepts
-- [Uploading GML](uploading-gml.md) — the POST payload, the optional metadata
+- [Uploading GML](uploading-gml.md): the POST payload, the optional metadata
   fields, and how device pairing uses `uniqueKey`
 
 ## Quick reference

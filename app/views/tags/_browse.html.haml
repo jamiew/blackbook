@@ -10,7 +10,7 @@
     .browse__player
       = render 'tags/player', tag: tag, link: true, browse_previous: browse_previous, browse_next: browse_next
       .browse__actions
-        = link_to 'Open tag →', tag_browse_path(tag, @browse_context), class: 'button button--quiet', data: { browse_open: true }
-        = link_to 'Download GML', tag_path(tag, format: :gml), class: 'button button--quiet', data: { browse_download: true }
+        = link_to 'Open tag →', tag_browse_path(tag, @browse_context), class: 'button', data: { browse_open: true }
+        = link_to 'Download GML', tag_path(tag, format: :gml), class: 'button', data: { browse_download: true }
   .browse__grid
     = yield

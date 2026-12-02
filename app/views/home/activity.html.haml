@@ -5,5 +5,5 @@
   %p.page__lede.meta= "#{number_with_delimiter(@notifications.total_entries)} events"
 
 = render partial: 'notifications', object: @notifications
-%nav{ 'aria-label' => 'Pagination', style: 'margin-top: 28px' }
+%nav{ 'aria-label' => 'Pagination' }
   = pagination(@notifications)

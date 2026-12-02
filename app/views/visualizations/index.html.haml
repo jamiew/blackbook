@@ -10,7 +10,7 @@
 
 .filters
   .filters__spacer
-  = link_to '+ Register an application', new_visualization_path, class: 'button button--solid'
+  = link_to '+ Register an application', new_visualization_path, class: 'button'
 
 - keys = %w[kind source embeddable]
 .chips{ role: 'group', 'aria-label' => 'Filter' }
@@ -47,5 +47,5 @@
           - if app.source_url.present?
             %span.tag-card__who Open source
 
-  %nav{ 'aria-label' => 'Pagination', style: 'margin-top: 28px' }
+  %nav{ 'aria-label' => 'Pagination' }
     = pagination(@visualizations)

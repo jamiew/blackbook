@@ -1,8 +1,7 @@
-= form_tag(password_reset_index_path) do
-  %h2 Forgot Password
-  %div
-    Fill out the form below and instructions to reset your password will be emailed to you.
-  %label Email:
-  = text_field_tag "email"
-  .buttons
-    = submit_tag "Submit"
+.signup_or_login
+  = form_tag(password_reset_index_path) do
+    %h1 Forgot your password?
+    %p We'll email you a link to reset it.
+    = label_tag :email, 'Email'
+    = email_field_tag :email
+    .buttons= submit_tag 'Send link'

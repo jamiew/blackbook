@@ -28,13 +28,13 @@ development. For any other name, `RAILS_DEVELOPMENT_HOSTS` in the gitignored
 
 ## Before changing a migration
 
-Run `./script/rehearse-migrations.sh`; it needs approved access to a representative
-database. The test database is built from `schema.rb` and does not match the
-legacy schema.
+Run `./script/rehearse-migrations.sh`, which needs approved access to a
+representative database. The test database is built from `schema.rb` and does
+not match the legacy schema.
 
-Migrations never run automatically on deploy; run them on purpose with
-`mega blackbook migrate` on megatron. The pending set drops the
-`comments` table. Run `bin/rails data:validate` first.
+Migrations never run on deploy. Run them on purpose with `mega blackbook
+migrate` on the server, after `bin/rails data:validate`. The pending set drops
+the `comments` table.
 
 ## Frontend
 
@@ -57,8 +57,8 @@ Migrations never run automatically on deploy; run them on purpose with
   `/sitemap.xml` is an index of every tag in files of 10,000 ids. List pages
   and sitemaps must not read GML; only a single tag's page may.
   `spec/requests/seo_spec.rb` and `sitemap_spec.rb` check all of it.
-- Test UI changes with `agent-browser` at 1440 and 390 wide. Thumbnails only
-  draw once their cells scroll into view.
+- Test UI changes with `agent-browser` at 1440 and 390 wide before calling a
+  page done. Thumbnails only draw once their cells scroll into view.
 - Per-browser choices live in `localStorage`: the player's look
   (`blackbook.player.v2`) and the grid's display mode (`blackbook.display`,
   set from the dropdown on `/data`). The logo is `public/images/logo/clean.png`.
@@ -95,7 +95,6 @@ else is the chrome around them, and it stays quiet.
   and [Runway](https://mobbin.com/screens/267a2971-d34a-43ea-96bd-e15cfd6e1e3f)
   for a dark image wall with small captions. They are for the chrome and the
   grids; the whole-page model is the archive itself.
-- Test at 1440 and 390 wide with `agent-browser` before calling a page done.
 
 ## Things that look wrong but are not
 
@@ -122,7 +121,7 @@ else is the chrome around them, and it stays quiet.
 - Specs live beside what they test, `describe` named for the class or method.
 - Comments explain non-obvious reasons, not behavior.
 - `script/*.sh` are idempotent and safe to re-run. Keep them that way.
-- Anything that touches production data must be read-only, or say loudly that it
+- Anything that touches production data is read-only, or says loudly that it
   is not.
 - Keep `PLAN.md` current: what landed, what is next.
 

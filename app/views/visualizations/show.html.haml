@@ -22,9 +22,9 @@
   - if is_admin?
     .actions
       - if @visualization.approved?
-        = link_to 'Unapprove', unapprove_visualization_path(@visualization), method: :put, class: 'button button--quiet', data: { confirm: 'Unapprove this app?' }
+        = link_to 'Unapprove', unapprove_visualization_path(@visualization), method: :put, class: 'button', data: { confirm: 'Unapprove this app?' }
       - else
-        = link_to 'Approve', approve_visualization_path(@visualization), method: :put, class: 'button button--solid'
+        = link_to 'Approve', approve_visualization_path(@visualization), method: :put, class: 'button'
 
 - if @sample
   -# The newest tag in the archive made with this app.
@@ -34,7 +34,7 @@
   %figure.figure
     = image_tag attachment_url(@visualization, :image, :large), alt: @visualization.name
 - unless @visualization.description.blank?
-  %p.page__lede{ style: 'margin-top: 20px; max-width: 68ch' }= @visualization.description
+  %p.page__lede.app-description= @visualization.description
 
 .specs
   .specs__row
@@ -77,5 +77,5 @@
   .modbox
     %h2 Modbox
     .modbox__body
-      = link_to 'Edit', edit_visualization_path(@visualization), class: 'button button--quiet'
+      = link_to 'Edit', edit_visualization_path(@visualization), class: 'button'
       = link_to 'Delete', visualization_path(@visualization), method: :delete, class: 'button button--danger', data: { confirm: 'Delete this application?' }

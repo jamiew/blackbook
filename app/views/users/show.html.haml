@@ -1,4 +1,3 @@
-- @user ||= current_user
 - total = @tags.total_entries
 - if total.positive?
   - content_for :description, "#{pluralize(number_with_delimiter(total), 'graffiti tag')} by #{@user.login.truncate(40)} on 000000book, as GML motion captures. Play each one back or download the GML."
@@ -16,7 +15,7 @@
     %h1.page__title= @user.login
     - unless @user.tagline.blank?
       %p.page__lede= @user.tagline
-  %ul.instruments{ style: 'border: 0; gap: 0' }
+  %ul.instruments
     %li.instrument
       %span.instrument__label Tags
       %span.instrument__value= link_to number_with_delimiter(total), user_tags_path(@user)
@@ -41,7 +40,7 @@
         %span.meta= "#{number_with_delimiter(@tags.total_entries)} total"
       .tag-grid
         = render partial: 'tags/tag', collection: @tags, as: :tag
-      %nav{ 'aria-label' => 'Pagination', style: 'margin-top: 24px' }
+      %nav{ 'aria-label' => 'Pagination' }
         = pagination(@tags)
 
   %aside.profile__aside
@@ -51,7 +50,7 @@
       - unless @user.website.blank?
         %p= website_link(@user.website)
       - unless @user.about.blank?
-        %p{ style: 'color: var(--dim); font-size: 14px' }= @user.about
+        %p.profile__about= @user.about
       - unless @user.iphone_uniquekey.blank?
         %p.meta Paired with a device
       - if current_user == @user

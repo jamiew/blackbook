@@ -37,7 +37,7 @@
     %label{ for: 'visualization_image' } Screenshot (JPG, PNG or GIF under 1 MB)
     = f.file_field :image, accept: 'image/jpeg,image/png,image/gif'
     - if @visualization.image.attached?
-      = image_tag attachment_url(@visualization, :image, :small), alt: '', style: 'margin-top: 8px'
+      = image_tag attachment_url(@visualization, :image, :small), alt: ''
 
 %fieldset
   %legend Embedding

@@ -18,20 +18,17 @@ function el(name, className, text) {
   if (text != null) node.textContent = text;
   return node;
 }
-function button(text, onClick) {
-  const node = el('button', null, text);
+function button(text, onClick, className) {
+  const node = el('button', className, text);
   node.type = 'button';
   node.addEventListener('click', onClick);
   return node;
-}
-function stored(key) {
-  try { return localStorage.getItem(key); } catch { return null; }
 }
 function store(key, value) {
   try { localStorage.setItem(key, value); } catch { /* Private browsing may block storage. */ }
 }
 function remembered() {
-  try { return JSON.parse(stored(STORE_KEY)); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch { return null; }
 }
 function apply(player, look) {
   if (look.mode && player.setMode) player.setMode(look.mode);
@@ -82,8 +79,7 @@ function mount(root) {
   pane.setAttribute('role', 'region');
   pane.setAttribute('aria-label', 'Player settings');
   stage.append(pane);
-  const toggle = button('', () => { showPane(pane.hidden); save(); });
-  toggle.className = 'player__settings';
+  const toggle = button('', () => { showPane(pane.hidden); save(); }, 'player__settings');
   toggle.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 3-1 3-3 1-2 3 2 2-1 3 3 2 3-1 2 2 3-1 1-3 3-1 1-3-2-2 1-3-3-2-3 1-2-2Z"/><circle cx="11" cy="10.5" r="3"/></svg>';
   toggle.title = 'Player settings';
   toggle.setAttribute('aria-label', 'Player settings');
@@ -200,6 +196,7 @@ function mount(root) {
     });
     back?.addEventListener('click', () => { flip(false); final.focus(); });
   }
+  const hideFinal = () => { flip(false); final.hidden = true; };
   function updateImage(url, id) {
     if (!final) return;
     flip(false);
@@ -209,12 +206,12 @@ function mount(root) {
     const image = el('img');
     image.alt = `Final image of tag #${id}`;
     image.decoding = 'async';
-    image.addEventListener('error', () => { flip(false); final.hidden = true; });
+    image.addEventListener('error', hideFinal);
     image.src = url;
     final.prepend(image);
     final.href = url;
   }
-  final?.querySelector('img')?.addEventListener('error', () => { flip(false); final.hidden = true; });
+  final?.querySelector('img')?.addEventListener('error', hideFinal);
   root.changeTag = (tag, imageUrl) => {
     data = orient(tag);
     player.load(data);
@@ -315,8 +312,7 @@ if (browse && browseRoot?.player) {
     select(cards[(at + direction + cards.length) % cards.length]);
     return true;
   };
-  const current = cards.find(c => c.hasAttribute('aria-current'));
-  if (current) updateLinks(current);
+  if (selectedCard) updateLinks(selectedCard);
 }
 // Keep the selected filmstrip cell visible without moving the document.
 const rail = document.querySelector('.strip__rail');

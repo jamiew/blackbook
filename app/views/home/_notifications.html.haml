@@ -1,56 +1,40 @@
 - notifications ||= @notifications
 - if notifications.blank?
-  = "None yet."
+  %p None yet.
 - else
   %table.notifications
     - notifications.each do |notif|
-      - next if notif.nil? || notif.subject.nil?
-
+      -# A favorite is shown as its tag. Skip rows whose record has been deleted.
+      - subject = notif.subject
+      - subject = subject.object if subject.is_a?(Favorite)
+      - next if subject.nil?
+      - actor = notif.user ? link_to(notif.user.login, user_path(notif.user)) : 'Someone'
       %tr
-        %td.timeago
-          = time_ago_in_words(notif.created_at).gsub('about ','')
-          ago
-
-        - begin
-          - case notif.subject
-          - when Tag
-            - tag = notif.subject
-            - user = tag.user
-            %td.thumbnail= image_tag(tag_thumbnail_url(tag, :small), alt: '', height: '50', style: 'border: 1px solid #444')
-            %td
-              = link_to tag_title(tag), url_for(notif.subject)
-              -# currently no user = API, and Tag should parse application name out of the GML
-              -# so just displa that. In the future we will probably have both
-              - if user.nil?
-                == uploaded via API #{tag.application.blank? ? '' : "from #{application_link(tag.application)}"}
-              - else
-                == uploaded by #{link_to(user.login, user_path(user)) rescue '(niluser)'}
-          - when User
-            - user = notif.subject
-            %td{colspan: 3}
-              = link_to user.login, user_path(user)
-              signed up
-          - when Visualization
-            %td{colspan: 3}
-              - app = notif.subject
-              = link_to notif.user.login, user_path(notif.user)
-              submitted application
-              = link_to app.name, visualization_path(app.name)
-              == (#{app.kind})
-          - when Favorite
-            - fave = notif.subject
-            - obj = fave.object
-            -#FIXME assuming it's a Tag...
-            - if obj.class == Tag
-              %td.thumbnail= image_tag(tag_thumbnail_url(obj, :small), alt: '', height: '50', style: 'border: 1px solid #444')
-            %td
-              = link_to notif.user.login, user_path(notif.user)
-              favorited
-              = obj.class.to_s.downcase
-              -#FIXME use tag_title -- make that part of Tag proper perhaps? hmm
-              == #{link_to obj.title || "##{obj.id}", url_for(obj)}
-          - else
-            %td{colspan: 3}
-              %em== No support for #{notif.subject.class.to_s} notification yet.
-        - rescue
-          == ERROR: #{$!}
+        %td= "#{timeago(notif.created_at).delete_prefix('about ')} ago"
+        %td
+          - if subject.is_a?(Tag)
+            = image_tag(tag_thumbnail_url(subject, :small), alt: '', height: 50)
+        %td
+          - case notif.subject_type
+          - when 'Tag'
+            = link_to tag_title(subject), tag_path(subject)
+            - if subject.user
+              uploaded by
+              = link_to subject.user.login, user_path(subject.user)
+            - else
+              uploaded via API
+              - if subject.application.present?
+                from
+                = application_link(subject.application)
+          - when 'User'
+            = link_to subject.login, user_path(subject)
+            signed up
+          - when 'Visualization'
+            = actor
+            submitted application
+            = link_to subject.name, visualization_path(subject)
+            = "(#{subject.kind_name})"
+          - when 'Favorite'
+            = actor
+            favorited tag
+            = link_to tag_title(subject), tag_path(subject)

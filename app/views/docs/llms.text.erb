@@ -25,16 +25,16 @@ Introduction and a worked example: <%= request.base_url %>/docs
 
 Tag ids are integers. For tag `{id}`:
 
-- `<%= request.base_url %>/data/{id}` — the page: player, stroke/point/duration
+- `<%= request.base_url %>/data/{id}`: the page: player, stroke/point/duration
   readout, author, app, date, location, keywords and links to the files.
-- `<%= request.base_url %>/data/{id}.gml` — the raw GML file. This is the canonical format.
-- `<%= request.base_url %>/data/{id}.json` — metadata with the whole GML parsed into nested JSON.
-- `<%= request.base_url %>/data/{id}.json?preview=1` — strokes sampled to about 300
+- `<%= request.base_url %>/data/{id}.gml`: the raw GML file. This is the canonical format.
+- `<%= request.base_url %>/data/{id}.json`: metadata with the whole GML parsed into nested JSON.
+- `<%= request.base_url %>/data/{id}.json?preview=1`: strokes sampled to about 300
   points as `[x, y, time]` triples, for drawing small.
-- `<%= request.base_url %>/data/{id}.json?player=1` — every point as `[x, y, time]`
+- `<%= request.base_url %>/data/{id}.json?player=1`: every point as `[x, y, time]`
   triples, the payload the site's own player uses.
-- `<%= request.base_url %>/data/{id}.xml` — metadata only, without the GML.
-- `<%= request.base_url %>/data/{id}/card.png` — the strokes drawn as a 1200x630 PNG,
+- `<%= request.base_url %>/data/{id}.xml`: metadata only, without the GML.
+- `<%= request.base_url %>/data/{id}/card.png`: the strokes drawn as a 1200x630 PNG,
   for tags without a still of their own. 404 when there is nothing to draw.
 
 ## Collections
@@ -45,33 +45,33 @@ Tag ids are integers. For tag `{id}`:
 
 ## Page map
 
-- `/` — featured tags, with a player.
-- `/data` — every tag, newest first, 15 a page (`?page=N`).
-- `/data/{collection}` — the collections above.
-- `/apps` and `/apps/{id}` — applications that read or write GML.
-- `/users`, `/users/{login}` and `/users/{login}/tags` — accounts and their uploads.
-- `/upload` — capture apps, and a recorder to draw a tag in the browser.
+- `/`: featured tags, with a player.
+- `/data`: every tag, newest first, 15 a page (`?page=N`).
+- `/data/{collection}`: the collections above.
+- `/apps` and `/apps/{id}`: applications that read or write GML.
+- `/users`, `/users/{login}` and `/users/{login}/tags`: accounts and their uploads.
+- `/upload`: capture apps, and a recorder to draw a tag in the browser.
 - `/about`, `/activity`, `/docs`.
-- `/sitemap.xml` — a sitemap index that lists every tag.
+- `/sitemap.xml`: a sitemap index that lists every tag.
 
 ## API
 
 Base URL `<%= request.base_url %>`. Every endpoint allows cross-origin requests
 from any origin, and also accepts a `?callback=` parameter for JSONP.
 
-- `GET /data.json` — list tags, newest first. Search one field with `app`,
+- `GET /data.json`: list tags, newest first. Search one field with `app`,
   `user` (anonymous device codename), `author`, `location`, `keywords`
   (matches anywhere in the tag's keyword list) or `user_id` (account login or
   id). Narrow with `has=still`, `from=device`, `who=claimed` or `who=anon`, and
   `year=2010`. Page with `page` and `per_page` (default 15, max 100). Also
   available as `.xml` and `.rss`.
-- `GET /latest.gml` — the most recently uploaded tag. Takes no filters.
-- `GET /random.gml` — a random tag. Takes no filters.
-- `POST /data` — upload a tag. Send `gml` and `application`. Returns the new
+- `GET /latest.gml`: the most recently uploaded tag. Takes no filters.
+- `GET /random.gml`: a random tag. Takes no filters.
+- `POST /data`: upload a tag. Send `gml` and `application`. Returns the new
   tag's id as plain text. No authentication.
-- `POST /validate.json` — check a GML document. Send `gml`. Returns errors,
+- `POST /validate.json`: check a GML document. Send `gml`. Returns errors,
   warnings and recommendations.
-- `GET /apps.json` — applications that read or write GML.
+- `GET /apps.json`: applications that read or write GML.
 
 `.json` on a single tag includes the whole GML document as nested JSON, so you
 do not have to parse XML. `.xml` is metadata only.

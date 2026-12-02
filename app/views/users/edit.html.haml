@@ -1,43 +1,38 @@
+.page__head
+  %div
+    %p.crumb= link_to '← Your profile', user_path(@user)
+    %h1.page__title Settings
 
-%h2 Your Settings
-= form_for @user, url: settings_path, html: { multipart: true } do |form|
+.form-page
+  = render 'layouts/error_messages', target: @user
+  = form_for @user, url: settings_path, html: { multipart: true } do |f|
+    %fieldset
+      %legend Profile
+      %p
+        = f.label :photo
+        = f.file_field :photo
+        = image_tag attachment_url(@user, :photo, :small), alt: ''
+      %p
+        = f.label :email
+        = f.text_field :email
+      %p
+        = f.label :location
+        = f.text_field :location
+      %p
+        = f.label :website
+        = f.text_field :website
+      %p
+        = f.label :about
+        = f.text_area :about, rows: 8
 
-  = render "layouts/error_messages", target: @user
+    %fieldset
+      %legend Device pairing
+      %p
+        = f.label :iphone_uniquekey, 'iPhone unique ID, to claim the tags it uploads'
+        = f.text_field :iphone_uniquekey
+      %p.meta
+        Changing it unlinks the tags claimed with the old one.
+        = "#{pluralize(@user.tags.from_device.count, 'tag')} linked now."
+        = link_to 'View them', user_path(@user)
 
-  .right_column{style: 'margin-top: 100px;'}
-    %h3 Device Pairing <em><small>[beta]</small></em>
-    = form.label :iphone_uniquekey, 'iPhone key/unique ID (for claiming your uploads)'
-    = form.text_field :iphone_uniquekey, size: 40
-    %small NOTE: changing your key will remove previously linked tags
-    %p.buttons
-      = form.submit "Save"
-    %p.device_pairing.stats
-      %ul.square
-        %li
-          == #{@user.tags.from_device.count} tags currently linked from device&nbsp;
-          = link_to 'view all &raquo;', user_path(@user)
-
-
-  .left_column
-    %p
-      / .right{style: 'margin-right: 15px;'}
-      = image_tag(attachment_url(@user, :photo, :small))
-      = form.file_field :photo, size: 9
-
-      %hr
-
-      = form.label :email
-      = form.text_field :email
-
-      = form.label :location
-      = form.text_field :location
-
-      = form.label :website
-      = form.text_field :website
-      = form.label :about
-      = form.text_area :about, rows: 8
-
-      %p.buttons
-        = form.submit "Save"
-
-
+    %p.actions= f.submit 'Save'

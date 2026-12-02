@@ -12,7 +12,7 @@ describe PasswordResetController do
     it "renders a form input field correctly" do
       get :new
       expect(response).to be_ok
-      expect(response.body).to include('Fill out the form below')
+      expect(response.body).to include('email you a link to reset it')
       expect(response.body).to include('form action="/password_reset"')
     end
   end

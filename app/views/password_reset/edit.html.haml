@@ -1,7 +1,9 @@
-= form_for @user, url: password_reset_path, method: :put do |f|
-  %h2 Change My Password
-  -# TODO FIXME
-  =# f.error_messages
-  = f.password_field :password
-  = f.password_field :password_confirmation
-  = f.submit "Update"
+.signup_or_login
+  = form_for @user, url: password_reset_path, method: :put do |f|
+    %h1 Reset your password
+    = render 'layouts/error_messages', target: @user
+    = f.label :password, 'New password'
+    = f.password_field :password
+    = f.label :password_confirmation, 'Again'
+    = f.password_field :password_confirmation
+    .buttons= f.submit 'Save'

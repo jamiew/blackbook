@@ -20,7 +20,7 @@
         Fat Tag Graffiti, Katsu Edition
       By Theo Watson and F.A.T. Lab. Draw with a finger, drips from the accelerometer, and it uploads the GML
       and a screenshot straight here. It has not been updated in years, so check it still installs.
-      = link_to 'App Store ↗', 'https://apps.apple.com/us/app/fat-tag-graffiti-katsu-edition/id349044241', class: 'button button--quiet', rel: 'noopener', target: '_blank'
+      = link_to 'App Store ↗', 'https://apps.apple.com/us/app/fat-tag-graffiti-katsu-edition/id349044241', class: 'button', rel: 'noopener', target: '_blank'
   .specs__row
     %span.specs__key iPhone
     %span.specs__value
@@ -29,7 +29,7 @@
         DustTag
       Graffiti Analysis for the phone, by Evan Roth and Chris Sugrue. Long gone from the store; its tags
       make up a large part of the site.
-      = link_to 'About DustTag ↗', 'https://archive.evan-roth.com/www/sites/graffitianalysis.com/iphone/', class: 'button button--quiet', rel: 'noopener', target: '_blank'
+      = link_to 'About DustTag ↗', 'https://archive.evan-roth.com/www/sites/graffitianalysis.com/iphone/', class: 'button', rel: 'noopener', target: '_blank'
   .specs__row
     %span.specs__key Desktop
     %span.specs__value
@@ -37,7 +37,7 @@
         = image_tag '/images/apps/graffiti-analysis.jpg', alt: '', width: 48, height: 48, class: 'upload-apps__icon'
         Graffiti Analysis
       A marker with a light in it, tracked by a webcam. The original, for Mac and Windows.
-      = link_to 'Downloads ↗', 'https://archive.evan-roth.com/www/sites/graffitianalysis.com/downloads/', class: 'button button--quiet', rel: 'noopener', target: '_blank'
+      = link_to 'Downloads ↗', 'https://archive.evan-roth.com/www/sites/graffitianalysis.com/downloads/', class: 'button', rel: 'noopener', target: '_blank'
   .specs__row
     %span.specs__key Build it
     %span.specs__value
@@ -45,7 +45,7 @@
         = image_tag '/images/apps/eyewriter.jpg', alt: '', width: 48, height: 48, class: 'upload-apps__icon'
         EyeWriter
       Open-source eye tracking that writes GML. Hardware plans and code on GitHub.
-      = link_to 'GitHub ↗', 'https://github.com/eyewriter/eyewriter', class: 'button button--quiet', rel: 'noopener', target: '_blank'
+      = link_to 'GitHub ↗', 'https://github.com/eyewriter/eyewriter', class: 'button', rel: 'noopener', target: '_blank'
   .specs__row
     %span.specs__key Android
     %span.specs__value
@@ -63,15 +63,15 @@
     %canvas.recorder__play{ hidden: true, 'aria-hidden' => 'true' }
   .recorder__bar
     %button.button{ type: 'button', data: { recorder_play: true } } ▶ Play back
-    %button.button.button--quiet{ type: 'button', data: { recorder_download: true } } Download .gml
-    %button.button.button--quiet{ type: 'button', data: { recorder_clear: true } } Clear
+    %button.button{ type: 'button', data: { recorder_download: true } } Download .gml
+    %button.button{ type: 'button', data: { recorder_clear: true } } Clear
     .filters__spacer
     - if current_user
       = form_with url: tags_path, method: :post do |f|
         = hidden_field_tag 'tag[gml]', '', data: { recorder_gml: true }
-        = f.submit 'Upload this tag', class: 'button button--solid', data: { recorder_upload: true }
+        = f.submit 'Upload this tag', class: 'button', data: { recorder_upload: true }
     - else
-      = link_to 'Log in to upload', login_path, class: 'button button--solid'
+      = link_to 'Log in to upload', login_path, class: 'button'
 
 .section-head
   %h2 Upload a file

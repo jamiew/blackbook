@@ -88,7 +88,7 @@ paths:
     get:
       tags: [tags]
       summary: The raw GML file
-      description: The canonical format. This is the actual document that was uploaded.
+      description: The canonical format. The uploaded document, minus any device key.
       operationId: getTagGml
       parameters:
         - $ref: '#/components/parameters/Id'

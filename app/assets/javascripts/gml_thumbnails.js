@@ -81,9 +81,8 @@ document.querySelectorAll('canvas[data-preview]').forEach(canvas => seen.observe
 
 /* --- display mode: what a cell shows when the tag has a still ---------- */
 
-// Applied on every page from what the browser remembers; the dropdown only
-// exists on /data. Without JS the still shows, so the default here is set
-// on purpose to the drawing.
+// Every page applies the remembered mode; only /data has the dropdown. The
+// default is the drawing, even though without JS the still shows.
 const DISPLAY_KEY = 'blackbook.display';
 const DISPLAYS = ['drawing', 'still', 'over', 'pip', 'hover'];
 const display = document.querySelector('[data-display-switch]');

@@ -1,18 +1,9 @@
-#login.signup_or_login.user_form.quarter.centered
-
+.signup_or_login
   = form_with url: user_session_path, method: :post do |f|
-
     %h1 Log in
     = f.label :login, 'Username'
     = f.text_field :login, value: params[:login]
-
     = f.label :password, 'Password'
     = f.password_field :password
-
-    %br
-    .buttons
-      = f.submit "Login"
-
-    .help
-      %ol.square
-        %li= link_to 'forgot your password?', forgot_password_path, class: 'forgotten_password'
+    .buttons= f.submit 'Log in'
+    .help= link_to 'Forgot your password?', forgot_password_path

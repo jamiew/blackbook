@@ -18,7 +18,7 @@ describe TagsController do
 
     it "fails without params[:gml]" do
       post :create, params: {}
-      expect(response.status).to eq(422) # Unprocessible Entity
+      expect(response.status).to eq(422) # Unprocessable Content
       expect(response.body).to include('Error')
     end
 
@@ -475,7 +475,7 @@ describe TagsController do
       @tag = FactoryBot.create(:tag)
       post :validate, params: { tag: { id: @tag.id } }
       expect(response).to be_successful
-      expect(response.body).to match(/Validating Tag ##{@tag.id}/)
+      expect(response.body).to match(/Validating tag ##{@tag.id}/)
     end
 
     it "applauds valid GML" do
@@ -495,7 +495,7 @@ describe TagsController do
     it "works with raw :tag data" do
       post :validate, params: { tag: { gml: "<gml>...</gml>" } }
       expect(response).to be_successful
-      expect(response.body).to match(/Validating Your Uploaded GML.../)
+      expect(response.body).to include('Validating your GML')
     end
 
     it "returns XML" do
