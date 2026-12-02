@@ -4,7 +4,7 @@
 #   docker build -t blackbook .
 #   docker run --rm -it -e RAILS_MASTER_KEY=$(cat config/master.key) -p 3000:80 blackbook
 #
-# Deployment is handled by Kamal, see config/deploy.yml.
+# Production runs on megatron; pushing to main deploys once CI passes.
 #
 # The Ruby version is pinned to the same string as .ruby-version. There is no
 # rbenv and nothing compiles Ruby from source, which is what made provisioning

@@ -68,6 +68,4 @@ end
 
 group :development do
   gem 'ruby-lsp', require: false
-  # Deploys the container. See config/deploy.yml.
-  gem 'kamal', require: false
 end

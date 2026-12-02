@@ -1,6 +1,6 @@
 # Says why the app cannot reach the database, instead of hanging.
 #
-#   bin/kamal app exec --reuse "bin/rails runner /rails/script/db_doctor.rb"
+#   mega blackbook run web bin/rails runner /rails/script/db_doctor.rb   (on megatron)
 #
 # A failed connection inside a container reaches the browser as a 504 or a
 # blank 500, which looks the same whether the app is slow, the socket is

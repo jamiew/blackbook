@@ -32,7 +32,8 @@ Run `./script/rehearse-migrations.sh`; it needs approved access to a representat
 database. The test database is built from `schema.rb` and does not match the
 legacy schema.
 
-Migrations never run automatically on deploy. The pending set drops the
+Migrations never run automatically on deploy; run them on purpose with
+`mega blackbook migrate` on megatron. The pending set drops the
 `comments` table. Run `bin/rails data:validate` first.
 
 ## Frontend
@@ -103,8 +104,8 @@ else is the chrome around them, and it stays quiet.
   The Active Storage backfill reads them. They go once it has run everywhere.
 - **`ConvertToUtf8mb4` raises on rollback.** Converting back does not fail on
   4-byte data, it silently corrupts it.
-- **`/up` is excluded from `force_ssl`.** Without that the Kamal proxy's health
-  check sees a 301 and no deploy ever completes.
+- **`/up` is excluded from `force_ssl`.** Without that the proxy's health check
+  sees a 301 and no deploy ever completes.
 - **`authlogic` is still in the Gemfile,** with `require: false`, only so a spec
   can build a real scrypt hash to test legacy login against.
 - **`variant_processor` is `:mini_magick`, not the Rails 8 default of `:vips`.**

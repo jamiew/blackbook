@@ -14,6 +14,6 @@ fi
 # would make that irreversible change happen on a restart, a rollback, or a
 # scale-up, at a moment nobody chose. Run migrations on purpose:
 #
-#   kamal app exec --reuse 'bin/rails db:migrate'
+#   mega blackbook migrate   (on megatron)
 #
 exec "${@}"

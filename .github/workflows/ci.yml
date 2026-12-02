@@ -1,20 +1,19 @@
 name: "CI Tests"
 
-# One pipeline: test and lint on every push, and deploy beta only when both
-# pass. Job names are kept as Test and RuboCop so existing branch protection
+# One pipeline: test and lint on every push, and deploy to megatron only on
+# main when both pass. Job names are kept as Test and RuboCop so existing branch protection
 # and PR checks keep matching.
 on: push
 
 concurrency:
   group: ci-${{ github.ref }}
-  # Never cancel a run that might be mid-deploy: kamal holds a host lock it does
-  # not release when the runner is killed.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/upgrade-migrations' }}
+  # Superseded runs on a branch are cancelled; main is not, so a deploy is
+  # never cut off halfway.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
     name: Test
-    # Keep CI on the supported Ubuntu runner used by the deployment jobs.
     runs-on: ubuntu-24.04
     services:
       mysql:
@@ -64,116 +63,32 @@ jobs:
       - run: bundle exec rubocop --format github
 
   deploy:
-    name: Deploy beta
+    name: Deploy to megatron
     needs: [test, rubocop]
-    if: github.ref == 'refs/heads/upgrade-migrations'
-    runs-on: ubuntu-24.04
-    # kamal takes a lock on the host and does not release it when a runner is
-    # cancelled, so two overlapping deploys leave a stale lock that blocks every
-    # later one. The workflow-level cancel above is disabled for this branch for
-    # the same reason.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One deploy at a time, never cancelled halfway.
     concurrency:
-      group: deploy-beta
+      group: deploy-megatron
       cancel-in-progress: false
     permissions:
       contents: read
-      # Lets GITHUB_TOKEN push to ghcr.io, so no personal token is needed.
-      packages: write
-    env:
-      # Connection target and public hostname stay in repository variables.
-      BETA_HOST: ${{ vars.BETA_HOST }}
-      BETA_HOSTNAME: ${{ vars.BETA_HOSTNAME }}
-
+      id-token: write # Tailscale signs the runner in with GitHub's OIDC token; no stored Tailscale secret
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: ruby/setup-ruby@v1
+      - uses: tailscale/github-action@v4
         with:
-          bundler-cache: true
-
-      # An amd64 runner builds natively. A laptop on arm64 has to cross-compile
-      # under QEMU, which turned a short build into roughly nine minutes.
-      - uses: docker/setup-buildx-action@v4
-
-      - name: Add the deploy key
-        uses: webfactory/ssh-agent@v0.10.0
-        with:
-          ssh-private-key: ${{ secrets.BETA_SSH_PRIVATE_KEY }}
-
-      - name: Trust the host
-        run: |
-          mkdir -p ~/.ssh
-          # One key type on purpose. `ssh-keyscan -H` returns rsa, ecdsa and
-          # ed25519 in no fixed order, and net-ssh then sometimes compares
-          # against a different one and reports a host key mismatch.
-          ssh-keyscan -t ed25519 "$BETA_HOST" >> ~/.ssh/known_hosts 2>/dev/null
-
-      - name: Write the secrets Kamal reads
-        env:
-          RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          DATABASE_URL: ${{ secrets.BETA_DATABASE_URL }}
-          # Kamal reads this from a secrets file, not from the environment.
-          KAMAL_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Same files and precedence a laptop uses, so there is one code path.
-          printf '%s' "$RAILS_MASTER_KEY" > config/master.key
-          {
-            printf 'KAMAL_REGISTRY_PASSWORD=%s\n' "$KAMAL_REGISTRY_PASSWORD"
-            printf 'DATABASE_URL=%s\n' "$DATABASE_URL"
-          } > .kamal/secrets-common
-
-      - name: Ensure the host is ready for the container
-        run: |
-          # Kamal starts an existing kamal-proxy rather than recreating it, so a
-          # proxy left attached to no network by a half-finished run can never
-          # reach the app however healthy it is.
-          ssh -o StrictHostKeyChecking=accept-new "root@$BETA_HOST" '
-            if docker inspect kamal-proxy >/dev/null 2>&1; then
-              nets=$(docker inspect -f "{{range \$k, \$v := .NetworkSettings.Networks}}{{\$k}} {{end}}" kamal-proxy)
-              case "$nets" in
-                *kamal*) echo "kamal-proxy is on: $nets" ;;
-                *)       echo "kamal-proxy on no network, recreating"; docker rm -f kamal-proxy ;;
-              esac
-            fi
-            # The app connects over the MySQL socket, so it has to be there.
-            [ -S /var/run/mysqld/mysqld.sock ] && echo "mysql socket present" \
-              || { echo "no mysql socket at /var/run/mysqld/mysqld.sock"; exit 1; }
-          '
-
+          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:ci
+          ping: 100.110.124.49
+      # The key can only run `deploy <sha>` for this app (megatron's mega-ci).
       - name: Deploy
         env:
-          KAMAL_REGISTRY_USERNAME: ${{ github.actor }}
-          KAMAL_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
-        run: bin/kamal deploy
-
-      - name: Smoke test the deployed site
-        env:
-          URL: https://${{ vars.BETA_HOSTNAME }}
+          DEPLOY_KEY: ${{ secrets.MEGATRON_DEPLOY_KEY }}
         run: |
-          fail=0
-          for path in /up / /data; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$URL$path" || echo timeout)
-            echo "$path -> $code"
-            # 200 only. Accepting a redirect scores an endlessly-redirecting app
-            # green, which is one of the failures this branch already chased.
-            [ "$code" = "200" ] || fail=1
-          done
-          [ "$fail" = "0" ] && exit 0
-
-          echo "--- can the app reach the database? ---"
-          ssh -o StrictHostKeyChecking=accept-new "root@$BETA_HOST" '
-            c=$(docker ps -q --filter "name=blackbook-web" | head -1)
-            docker exec "$c" timeout 60 bin/rails runner /rails/script/db_doctor.rb 2>&1 | tail -12
-            echo "--- app logs ---"
-            docker logs "$c" 2>&1 | grep -av "^/usr/local/bundle" | tail -40
-          '
-          exit 1
-
-      # Deliberately NOT automatic. The pending set drops the comments table,
-      # so migrating is a decision, not a side effect of shipping code.
-      - name: Remind about migrations
-        run: echo "Deployed. Migrations were not run; use the Migrate beta workflow." >> $GITHUB_STEP_SUMMARY
-
-      - name: Clean up
-        if: always()
-        run: rm -f config/master.key .kamal/secrets-common
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/megatron
+          chmod 600 ~/.ssh/megatron
+          echo '100.110.124.49 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOwOjKtgBgcsASk3ZUM0OgV6HCMYCUw0wJIduwnM1X5s' > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/megatron -o IdentitiesOnly=yes -o ConnectTimeout=30 ci@100.110.124.49 deploy "$GITHUB_SHA"

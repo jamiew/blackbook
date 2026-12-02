@@ -69,6 +69,11 @@ Use `bin/format [files]` separately for safe RuboCop corrections.
 The archive contains irreplaceable public data. Validate the target, backups and
 migration status before any deployed write. Migrations never run automatically.
 
+## Deploy
+
+Production runs on megatron. Pushing to `main` deploys once tests and RuboCop
+pass. Migrations are a deliberate `mega blackbook migrate` on megatron.
+
 ## Team
 
 [Jamie Wilkinson](http://jamiedubs.com), [Evan Roth](https://www.evan-roth.com/),

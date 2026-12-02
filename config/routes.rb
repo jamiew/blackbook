@@ -1,6 +1,6 @@
 Rails.application.routes.draw do
 
-  # Kamal will not send traffic to a container that fails this, so a broken
+  # The proxy will not send traffic to a container that fails this, so a broken
   # boot stops at the proxy instead of reaching anyone.
   get '/up', to: 'rails/health#show', as: :rails_health_check
 

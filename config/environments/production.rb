@@ -34,7 +34,7 @@ Rails.application.configure do
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   config.force_ssl = true
 
-  # The health check is the one thing that must answer over plain HTTP. Kamal's
+  # The health check is the one thing that must answer over plain HTTP. The
   # proxy polls it on the container directly, without X-Forwarded-Proto, so
   # force_ssl would send it a 301 and it would judge every container unhealthy.
   # Nothing would ever finish deploying.
@@ -48,7 +48,7 @@ Rails.application.configure do
   # config.log_tags = [ :subdomain, :uuid ]
 
   # In a container the log has to go to stdout, or it goes into a filesystem
-  # that is thrown away with the container. Kamal sets this, and without it
+  # that is thrown away with the container. The deploy sets this, and without it
   # every exception was written to log/production.log where nobody could
   # read it, which made a 500 indistinguishable from a 504.
   config.logger = ActiveSupport::TaggedLogging.logger($stdout) if ENV["RAILS_LOG_TO_STDOUT"].present?
@@ -68,7 +68,7 @@ Rails.application.configure do
   #
   # Credentials live in Rails encrypted credentials, not the environment: the
   # encrypted file is safe to commit in a public repo, and RAILS_MASTER_KEY is
-  # already handed to the container by Kamal. Edit them with:
+  # already handed to the container by the deploy. Edit them with:
   #
   #   bin/rails credentials:edit
   #
