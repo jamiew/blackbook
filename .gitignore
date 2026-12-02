@@ -4,6 +4,7 @@
 *.sublime-*
 .bundle
 .env
+.kamal/
 coverage
 data
 data2
