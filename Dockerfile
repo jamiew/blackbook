@@ -55,6 +55,7 @@ FROM base
 # Runtime libraries only. imagemagick is here because variant_processor is
 # :mini_magick, which shells out to it for every Active Storage variant.
 RUN apt-get update -qq && \
+    apt-get upgrade --no-install-recommends -y && \
     apt-get install --no-install-recommends -y \
       curl imagemagick default-mysql-client libjemalloc2 && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives

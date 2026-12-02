@@ -43,6 +43,7 @@ app cards, in the recorder.
   manifest, and a request spec over all of it.
 - Dataset metadata now identifies one canonical archive node with its
   description, MIT license and F.A.T. Lab creator for search engines.
+- Production images install current Debian security updates during each build.
 - The logo without its tagline (Glif variations were tried and dropped);
   headlines smaller, in Fraunces italic to match; a quiet front page; explicit
   previous/next controls that keep the selected tag in place. Themes and chrome
