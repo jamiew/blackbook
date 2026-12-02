@@ -4,6 +4,13 @@ Rails.application.routes.draw do
   # boot stops at the proxy instead of reaching anyone.
   get '/up', to: 'rails/health#show', as: :rails_health_check
 
+  # Nothing here uploads through Active Storage's direct-upload API, and left
+  # open it lets anyone create blobs and write files into storage. App routes
+  # are matched before the engine's, so these win.
+  not_found = ->(_env) { [404, { 'content-type' => 'text/plain' }, ['Not Found']] }
+  post '/rails/active_storage/direct_uploads', to: not_found
+  put '/rails/active_storage/disk/:encoded_token', to: not_found
+
   # Old/bad URLs to send to /dev/null
   # TODO handle inside nginx or similar instead! Yeesh
   get '/temp.png', controller: 'home', action: 'discard', as: 'discard_temp_png'
