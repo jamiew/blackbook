@@ -8,7 +8,7 @@ hand as coordinates and timestamps, replayable by anyone. Writers capture and
 share tags; programmers build things that read them. Live at
 [000000book.com](https://000000book.com).
 
-Rails 8.1 on Ruby 3.4 and MySQL 8.4. Assets use Propshaft and plain ES modules,
+Rails 8.1 on Ruby 4.0 and MySQL 8.4. Assets use Propshaft and plain ES modules,
 with no Node build step.
 
 ## Run it

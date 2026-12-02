@@ -13,9 +13,10 @@ app cards, in the recorder.
   inputs and failed checks; production execution still needs a separate review.
   Isolated resync specs cover failed marker, SSH and SQL checks without
   connecting to a server.
-- Dependencies: Ruby 3.4.12, compatible gem updates and current CI actions.
-  Authlogic is test-only. Keep JSON 2 and dependency-constrained major versions;
-  retain canvasplayer 6.0.1 because upstream removes existing rendering modes.
+- Dependencies: Ruby 4.0.10, JSON 3 and current gems. The Gemfile lists only
+  the Rails frameworks in use, so Action Cable, Mailbox and Text (and their
+  websocket gems) are gone; Active Storage's upload endpoints are closed.
+  Authlogic is test-only. Signup has no create route, so invisible_captcha went.
 - Cleanup: checks no longer edit files, formatting uses safe corrections, and
   setup no longer runs migrations or clears logs. API docs describe current
   behavior; internal deployment and operations runbooks are not published.

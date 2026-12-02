@@ -1,12 +1,15 @@
 source 'https://rubygems.org'
 ruby File.open(File.dirname(__FILE__)+'/.ruby-version', 'rb') { |f| f.read.chomp }
 
-gem 'rails', '~> 8.1.0'
+# The Rails frameworks the app loads (see config/application.rb), not the
+# `rails` meta-gem. Action Cable, Mailbox and Text are unused; leaving them out
+# keeps their dependencies, like websocket-driver, off the server entirely.
+%w[activesupport activemodel activerecord activejob activestorage
+   actionpack actionview actionmailer railties].each do |framework|
+  gem framework, '~> 8.1.0'
+end
 gem 'mysql2'
 gem 'puma', '~> 8.0'
-
-# ActiveSupport 8.1 breaks on json 3, so hold it on 2.x.
-gem 'json', '< 3'
 
 # Serves assets, compression and caching in front of Puma.
 gem 'thruster', require: false
@@ -45,7 +48,6 @@ gem 'will_paginate'
 # Operations
 gem 'dotenv-rails', groups: [:development, :test]
 gem 'lograge'
-gem 'invisible_captcha'
 gem 'exception_notification'
 
 # Ruby 3.4+ stdlib gems now need to be explicit

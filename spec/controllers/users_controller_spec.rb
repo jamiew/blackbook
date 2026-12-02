@@ -5,7 +5,6 @@ describe UsersController do
 
   before do
     request.env["rack.url_scheme"] = "https"
-    InvisibleCaptcha.timestamp_enabled = false
   end
 
   let(:valid_user_params) do

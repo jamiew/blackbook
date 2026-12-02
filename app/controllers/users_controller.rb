@@ -3,8 +3,6 @@ class UsersController < ApplicationController
   before_action :require_user, only: %i[edit change_password update]
   before_action :set_user_from_current_user, only: %i[edit change_password update]
 
-  invisible_captcha only: [:create]
-
   # Show all users
   def index
     @page, @per_page = pagination_params(per_page: 28)

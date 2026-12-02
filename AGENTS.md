@@ -1,7 +1,7 @@
 # Working on 000000book
 
 An archive of graffiti motion-capture data (GML) running since 2009. Rails 8.1 on
-Ruby 3.4 and MySQL 8.4. No JavaScript build step.
+Ruby 4.0 and MySQL 8.4. No JavaScript build step.
 
 It holds real data for real people. Most of it cannot be regenerated. Prefer the
 cautious option.
