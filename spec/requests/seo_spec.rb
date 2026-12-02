@@ -72,7 +72,11 @@ RSpec.describe 'search, social and agents' do
 
   it 'describes the archive as a dataset, a tag as a work and an app as software' do # rubocop:disable RSpec/MultipleExpectations
     get '/data'
-    expect(structured('Dataset')).to include('url' => 'http://www.example.com/data')
+    dataset = structured('Dataset')
+    expect(dataset).to include('@id' => 'http://www.example.com/data#dataset', 'url' => 'http://www.example.com/data',
+                               'description' => a_string_matching('Motion-captured graffiti'), 'license' => %r{\Ahttps://})
+    expect(dataset['creator']).to include('@type' => 'Organization', 'name' => 'Free Art and Technology Lab',
+                                          'url' => 'https://fffff.at')
     expect(structured('CollectionPage').dig('mainEntity', 'itemListElement', 0, 'item', 'url'))
       .to eq("http://www.example.com/data/#{@tag.id}")
     expect(breadcrumb_names).to eq(%w[000000book Data])
@@ -108,7 +112,7 @@ RSpec.describe 'search, social and agents' do
     expect(work['contentLocation']).to eq('@type' => 'Place', 'name' => 'New York')
     expect(work['encoding'].pluck('contentUrl')).to eq(["#{url}.gml", "#{url}.json"])
     expect(work['interactionStatistic']).to include('userInteractionCount' => 41)
-    expect(work['isPartOf']).to include('@type' => 'Dataset', 'url' => 'http://www.example.com/data')
+    expect(work['isPartOf']).to eq('@id' => 'http://www.example.com/data#dataset')
     expect(breadcrumb_names).to eq(['000000book', 'Data', "SEEN 3, tag ##{tag.id}"])
 
     # What a crawler that runs no JavaScript reads in the page itself.

@@ -68,12 +68,16 @@ module TagSeoHelper
 
   def dataset_structured_data(total)
     {
-      '@context' => 'https://schema.org', '@type' => 'Dataset', 'name' => SeoHelper::DATASET_NAME,
+      '@context' => 'https://schema.org', '@type' => 'Dataset', '@id' => "#{tags_url}#dataset",
+      'name' => SeoHelper::DATASET_NAME,
       'description' => "Motion-captured graffiti tags as GML files. Each is a writer's hand as timed x and y " \
                        'coordinates, uploaded by capture apps since 2009. Public, no key needed.',
       'url' => tags_url, 'isAccessibleForFree' => true, 'temporalCoverage' => "2009/#{Date.current.year}",
       'keywords' => ['graffiti', 'graffiti tags', 'Graffiti Markup Language', 'GML', 'motion capture', 'handwriting'],
-      'creator' => SeoHelper::PUBLISHER, 'size' => "#{total} tags",
+      'license' => 'https://opensource.org/license/mit',
+      'creator' => SeoHelper::PUBLISHER.merge('@type' => 'Organization', 'name' => 'Free Art and Technology Lab',
+                                              'url' => 'https://fffff.at'),
+      'size' => "#{total} tags",
       'distribution' => [
         { '@type' => 'DataDownload', 'encodingFormat' => 'application/json', 'contentUrl' => tags_url(format: :json) },
         { '@type' => 'DataDownload', 'encodingFormat' => 'application/rss+xml',
@@ -97,7 +101,7 @@ module TagSeoHelper
 
   # The whole dataset, and the collection the visitor came through.
   def tag_part_of(set)
-    dataset = { '@type' => 'Dataset', 'name' => SeoHelper::DATASET_NAME, 'url' => tags_url }
+    dataset = { '@id' => "#{tags_url}#dataset" }
     return dataset unless set
 
     [{ '@type' => 'CollectionPage', 'name' => Tag::SETS.fetch(set), 'url' => collection_url(set) }, dataset]

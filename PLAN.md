@@ -41,6 +41,8 @@ app cards, in the recorder.
 - Search and social: descriptions, canonical, cards, `sitemap.xml`, skip link,
   JSON-LD for the site, archive, tags, apps and docs, docs as markdown, a web
   manifest, and a request spec over all of it.
+- Dataset metadata now identifies one canonical archive node with its
+  description, MIT license and F.A.T. Lab creator for search engines.
 - The logo without its tagline (Glif variations were tried and dropped);
   headlines smaller, in Fraunces italic to match; a quiet front page; explicit
   previous/next controls that keep the selected tag in place. Themes and chrome
