@@ -14,7 +14,7 @@ class Tag < ApplicationRecord
   #
   # ip is the uploader's address. user_id and cached_tag_list are internal.
   # remote_secret is accepted from ?secret= and never read back. The
-  # gml_uniquekey pair is a device credential; see UNIQUEKEY_ELEMENT.
+  # gml_uniquekey pair identifies a device; see UNIQUEKEY_ELEMENT.
   PRIVATE_ATTRIBUTES = %w[
     ip user_id cached_tag_list remote_secret gml_uniquekey gml_uniquekey_hash
   ].freeze
@@ -30,8 +30,6 @@ class Tag < ApplicationRecord
   after_create  :create_notification
 
   scope :from_device, -> { where.not(gml_uniquekey: nil) }
-  scope :claimed, -> { where('gml_uniquekey IS NOT NULL AND user_id IS NOT NULL') }
-  scope :unclaimed, -> { where('gml_uniquekey IS NOT NULL AND user_id IS NULL') }
 
   # Fixed picks across original captures, EyeWriter and DustTag.
   FEATURED = [161, 158, 1399, 60, 155, 1336, 818, 147, 842].freeze
@@ -159,9 +157,9 @@ class Tag < ApplicationRecord
     "#{self.class.remote_image_prefix}/#{attributes['remote_image'].gsub('gml', 'png')}"
   end
 
-  # The device uniqueKey is a credential, not metadata: anyone holding one can
-  # have their uploads attributed to that device's owner (see #find_paired_user).
-  # It must never leave the server in any format.
+  # The device uniqueKey stays private: it identifies one person's phone, so it
+  # never leaves the server in any format. Its hash groups anonymous uploads
+  # (anon-xxxxx); it no longer pairs uploads with accounts.
   #
   # Stripped from the served string rather than from the parsed document,
   # because a Nokogiri round-trip would reformat every .gml download.
@@ -169,7 +167,7 @@ class Tag < ApplicationRecord
 
   # What #gml is allowed to become once it leaves the building. Everything that
   # serves GML goes through here; #gml itself stays raw because the upload path
-  # reads the uniqueKey out of it to do the pairing.
+  # reads the uniqueKey out of it.
   def public_gml(opts = {})
     gml(opts)&.gsub(UNIQUEKEY_ELEMENT, '')
   end
@@ -426,7 +424,7 @@ class Tag < ApplicationRecord
                                 "No <screenBounds> tag in your <environment> - otherwise apps might draw it in the wrong aspect ratio")
 
       recommendations << check_for_tag('uniqueKey',
-                                       "No <uniqueKey> tag - including a unique device ID of some kind lets users pair their 000000book accounts with your app, e.g. iPhone uuid, MAC address, etc")
+                                       "No <uniqueKey> tag - a random ID per device groups that device's uploads on 000000book")
       source = gml_document.to_s
       unless source.include?("\n")
         recommendations << "You don't have any newlines. Proper formatting makes your GML nice & human-readable"
@@ -455,7 +453,6 @@ class Tag < ApplicationRecord
     self.gml_object = GmlObject.new(tag_id: id).tap { |obj| obj.data = @gml_temp }
     assign_remote_image
     gml_header.each { |key, value| public_send("#{key}=", value) if value.present? }
-    find_paired_user
   end
 
   def save_gml_object
@@ -465,14 +462,6 @@ class Tag < ApplicationRecord
 
   def copy_gml_temp_to_gml_object
     gml_object.data = @gml_temp if @gml_temp.present?
-  end
-
-  # A tag from a device someone has paired with their account is theirs.
-  def find_paired_user
-    return if gml_uniquekey.blank?
-
-    user = User.find_by(iphone_uniquekey: gml_uniquekey)
-    self.user = user if user
   end
 
   # EyeWriter tags name their photo in the header's <filename>. See #remote_image.

@@ -93,6 +93,9 @@ app cards, in the recorder.
   tags with no drawable point deleted; backups are in the server's backup dir.
 - Crawlers: filter chips are nofollow and robots.txt keeps bots off filtered
   `/data` combinations, which were most of the load and caused 502s.
+- Device pairing is off: a device key no longer assigns uploads or existing
+  tags to an account. Tags already claimed stay with their accounts; the
+  `iphone_uniquekey` column is unused until a migration drops it.
 
 ## Next
 

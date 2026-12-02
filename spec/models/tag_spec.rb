@@ -109,7 +109,7 @@ RSpec.describe Tag, type: :model do
       gml = "<gml><tag><header><client><name>test</name></client></header><drawing><stroke><pt><x>0</x><y>0</y><time>0</time></pt></stroke></drawing></tag></gml>"
       tag = described_class.new(data: gml)
       tag.validate_gml
-      expect(tag.validation_results[:recommendations]).to include("No <uniqueKey> tag - including a unique device ID of some kind lets users pair their 000000book accounts with your app, e.g. iPhone uuid, MAC address, etc")
+      expect(tag.validation_results[:recommendations]).to include("No <uniqueKey> tag - a random ID per device groups that device's uploads on 000000book")
     end
   end
 
@@ -471,7 +471,7 @@ RSpec.describe Tag, type: :model do
       expect(tag.gml_hash.to_s).not_to include('DEVICE-KEY-XYZ')
     end
 
-    it "still reads the uniqueKey on upload, or device pairing breaks" do
+    it "still reads the uniqueKey on upload, which groups anonymous uploads" do
       gml_with_key = '<gml><tag><header><client><name>app</name>' \
                      '<uniqueKey>DEVICE-KEY-XYZ</uniqueKey></client></header>' \
                      '<drawing><stroke><pt><x>0</x><y>0</y><time>0</time></pt></stroke></drawing></tag></gml>'
@@ -524,18 +524,6 @@ RSpec.describe Tag, type: :model do
 
       expect(described_class.from_device).to include(device_tag)
       expect(described_class.from_device).not_to include(regular_tag)
-    end
-
-    it "distinguishes claimed vs unclaimed tags" do
-      user = FactoryBot.create(:user)
-      claimed_tag = FactoryBot.create(:tag, gml_uniquekey: 'device123', user: user)
-      unclaimed_tag = FactoryBot.create(:tag, gml_uniquekey: 'device456', user: nil)
-
-      expect(described_class.claimed).to include(claimed_tag)
-      expect(described_class.claimed).not_to include(unclaimed_tag)
-
-      expect(described_class.unclaimed).to include(unclaimed_tag)
-      expect(described_class.unclaimed).not_to include(claimed_tag)
     end
   end
 end

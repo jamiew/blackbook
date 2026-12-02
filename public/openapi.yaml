@@ -159,8 +159,8 @@ paths:
       tags: [tags]
       summary: Upload a tag
       description: |
-        No authentication. Include a `<uniqueKey>` in your GML and users can pair
-        their account with your app to claim their uploads.
+        No authentication. A `<uniqueKey>` in the GML groups a device's
+        anonymous uploads; it never attributes them to an account.
       operationId: createTag
       requestBody:
         required: true

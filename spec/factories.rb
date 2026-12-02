@@ -11,10 +11,6 @@ FactoryBot.define do
     "user#{i}_#{rand(100_000)}@000book.com"
   end
 
-  sequence :device_id do |i|
-    Digest::SHA1.hexdigest(i.to_s)
-  end
-
   factory :user do
     login { FactoryBot.generate(:login) }
     name { 'Test User' }
@@ -23,7 +19,6 @@ FactoryBot.define do
     website { 'http://fffff.at' }
     tagline { 'I did it for the famo' }
     about { 'Blah blah blah, http://jamiedubs.com, even some <b>BOLD TEXT</b> or <a href="http://fffff.at">custom link</a>' }
-    iphone_uniquekey { FactoryBot.generate(:device_id) }
   end
 
   factory :admin, parent: :user do

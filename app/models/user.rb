@@ -66,10 +66,6 @@ class User < ApplicationRecord
                     uniqueness: { message: "is already taken by another user; try a different one." }, on: :create
   validates :email, presence: { message: "can't be blank" },
                     uniqueness: { message: "already exists in our system; an email address can only be used once." }, on: :create
-  # Checked only on change, so an account that already shares a key with
-  # another can still save its other settings.
-  validates :iphone_uniquekey, uniqueness: { message: "has already been claimed by another user! If you believe this is an error email the admins => info@000000book.com" },
-                               allow_blank: true, if: :iphone_uniquekey_changed?
 
   has_one_attached :photo do |attachable|
     attachable.variant :medium, resize_to_limit: [300, 300]
@@ -77,8 +73,7 @@ class User < ApplicationRecord
     attachable.variant :tiny,   resize_to_fill:  [32, 32]
   end
 
-  after_create  :create_notification
-  after_save    :activate_device_pairing
+  after_create :create_notification
 
   def to_param
     login || id
@@ -96,23 +91,9 @@ class User < ApplicationRecord
     UserMailer.password_reset_instructions(self).deliver_now
   end
 
-  # Unclaimed tags from this user's device.
-  def matching_device_tags
-    Tag.unclaimed.where(gml_uniquekey: iphone_uniquekey)
-  end
-
   private
 
   def create_notification
     Notification.create(subject: self, verb: 'created', user: self)
-  end
-
-  # A new device key claims that device's unclaimed tags and releases the
-  # tags this user claimed through the old key.
-  def activate_device_pairing
-    return unless saved_change_to_iphone_uniquekey? && iphone_uniquekey.present?
-
-    matching_device_tags.update_all(user_id: id)
-    tags.claimed.where(gml_uniquekey: iphone_uniquekey_before_last_save).update_all(user_id: nil)
   end
 end

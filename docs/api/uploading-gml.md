@@ -33,7 +33,8 @@ The API accepts these additional POST fields:
 
 - **application**: application name, used for attribution and `?app=` filtering.
 - **location**: free-text location.
-- **uniquekey**: optional device-pairing credential; lowercase in POST.
+- **uniquekey**: optional device identifier; lowercase in POST. Uploads that
+  share one are grouped as the same anonymous writer (`anon-xxxxx`).
 - **image**: an uploaded image file, sent as multipart form data.
 
 These fields are stored with the tag; they are not inserted into its GML.
@@ -43,12 +44,9 @@ the corresponding metadata; header location and uniqueKey override POST values.
 `keywords`, `username` and `author` are not accepted as separate POST fields.
 A GML username is descriptive metadata, not account authentication.
 
-## Device pairing
+## The device key
 
-A user can set the matching device key in their account settings. Uploads with
-that key are assigned to the paired account.
-
-Treat the key as a credential: anyone who has it can attribute uploads to the
-paired account. Generate a hard-to-guess value rather than a MAC address or other
-public identifier, and do not share it across users. Public GML, JSON and XML
-responses omit the key; downloaded GML therefore differs from the uploaded file.
+Uploads are never attributed to an account by their key; it only groups a
+device's anonymous uploads. Treat it as private anyway: generate a random value
+rather than a MAC address or other public identifier. Public GML, JSON and XML
+responses omit the key, so downloaded GML differs from the uploaded file.

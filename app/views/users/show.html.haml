@@ -51,8 +51,6 @@
         %p= website_link(@user.website)
       - unless @user.about.blank?
         %p.profile__about= @user.about
-      - unless @user.iphone_uniquekey.blank?
-        %p.meta Paired with a device
       - if current_user == @user
         %p= link_to 'Edit settings', settings_path, class: 'button'
 

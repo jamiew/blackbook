@@ -46,8 +46,7 @@ class UsersController < ApplicationController
   private
 
   def user_parameters
-    params.expect(user: %i[login email password password_confirmation name iphone_uniquekey photo
-                           location website about])
+    params.expect(user: %i[login email password password_confirmation name photo location website about])
   end
 
   def set_user_from_current_user

@@ -14,8 +14,6 @@
         %span.person__meta.meta
           - count = @tag_counts.fetch(user.id, 0)
           = count.positive? ? pluralize(count, 'tag') : 'no tags'
-          - unless user.iphone_uniquekey.blank?
-            = '· paired'
 
 %nav{ 'aria-label' => 'Pagination' }
   = pagination

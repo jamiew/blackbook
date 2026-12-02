@@ -10,7 +10,7 @@ This page covers the Blackbook web service, not the GML specification.
 - [Downloading GML](downloading-gml.md): per-tag formats, `/latest`, `/random`
   and the filters the index accepts
 - [Uploading GML](uploading-gml.md): the POST payload, the optional metadata
-  fields, and how device pairing uses `uniqueKey`
+  fields, and what `uniqueKey` does
 
 ## Quick reference
 

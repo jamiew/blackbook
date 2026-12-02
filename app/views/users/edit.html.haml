@@ -25,14 +25,4 @@
         = f.label :about
         = f.text_area :about, rows: 8
 
-    %fieldset
-      %legend Device pairing
-      %p
-        = f.label :iphone_uniquekey, 'iPhone unique ID, to claim the tags it uploads'
-        = f.text_field :iphone_uniquekey
-      %p.meta
-        Changing it unlinks the tags claimed with the old one.
-        = "#{pluralize(@user.tags.from_device.count, 'tag')} linked now."
-        = link_to 'View them', user_path(@user)
-
     %p.actions= f.submit 'Save'
