@@ -1,16 +1,52 @@
-# The archive is public and we want it read. See /llms.txt for a summary of the
-# API and /openapi.yaml for the machine-readable version.
+# 000000book is public and we want it read, by search engines and by AI
+# crawlers alike. /llms.txt summarises the site and its API for agents,
+# /llms-full.txt adds every docs page, and /openapi.yaml is the
+# machine-readable version.
 #
 # Please use the API rather than scraping HTML: it is cheaper for both of us,
 # it supports If-None-Match, and it is rate limited at 300 requests a minute
-# rather than whatever your crawler felt like.
+# rather than whatever your crawler felt like. Every tag is a .gml and a .json
+# file: /data/154.gml, /data/154.json.
+#
+# The crawlers below are named so it is plain they are welcome. They share one
+# group with everyone else on purpose: a crawler obeys only the group that
+# names it, so a group of their own would drop the rules underneath.
 
+User-agent: Googlebot
+User-agent: Googlebot-Image
+User-agent: Google-Extended
+User-agent: Bingbot
+User-agent: DuckDuckBot
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Amazonbot
+User-agent: CCBot
+User-agent: Meta-ExternalAgent
+User-agent: MistralAI-User
 User-agent: *
 Allow: /
-
-Sitemap: https://000000book.com/sitemap.xml
 
 # /random picks a different tag every time, so crawling it is infinite work for
 # a page nobody can link to.
 Disallow: /random
 Disallow: /validator
+
+# Filter combinations on /data multiply into millions of URLs, and crawlers
+# walking them were most of the site's load. Every tag is still reachable
+# through /data?page=N, the collections and the sitemap.
+Disallow: /data?
+Disallow: /data.rss?
+Allow: /data?page=
+# The validator re-checks a tag you can already fetch as .gml.
+Disallow: /data/*/validate
+
+# An index of files listing every tag, the pages, apps and writers.
+Sitemap: https://000000book.com/sitemap.xml

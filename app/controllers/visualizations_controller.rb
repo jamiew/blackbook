@@ -9,6 +9,7 @@ class VisualizationsController < ApplicationController
   def index
     set_page_title "GML applications"
     current_objects
+    @canonical_url = visualizations_url(page: (@page if @page > 1))
   end
 
   def show

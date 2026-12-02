@@ -18,11 +18,15 @@
       = '·'
       = tag_user_link(tag)
       = '·'
-      %abbr{ title: tag.created_at.strftime('%D %T') }== #{timeago(tag.created_at)} ago
+      %time{ datetime: tag.created_at.iso8601, title: tag.created_at.strftime('%Y-%m-%d %H:%M') }== #{timeago(tag.created_at)} ago
     %span.player__meta{ data: { player_meta: true } }= tag.readout
   .player__stage
     .player__drawing
-      %canvas.player__canvas{ role: 'img', 'aria-label' => "Playback of tag ##{tag.id}" }
+      %canvas.player__canvas{ role: 'img', 'aria-label' => "Playback of tag ##{tag.id} by #{tag_author(tag)}" }
+      -# The canvas is blank without JavaScript, and to crawlers. The still
+      -# below covers tags that have one; the drawn card covers the rest.
+      - if !tag.image.attached? && TagCard.new(tag).drawable?
+        %noscript= image_tag tag_card_path(tag), alt: "Tag ##{tag.id} by #{tag_author(tag)}, its strokes drawn as a still", width: TagCard::WIDTH, height: TagCard::HEIGHT, class: 'player__still'
       - if local_assigns[:link]
         %a.player__open{ href: tag_browse_path(tag, @browse_context), data: { browse_open: true }, 'aria-label' => "Open tag ##{tag.id} in the full browser" }
           %span Open tag →
@@ -30,7 +34,7 @@
         %span Animation ↔
     %a.player__final{ hidden: !tag.image.attached?, href: (tag_thumbnail_url(tag, :large) if tag.image.attached?), data: { player_final: true } }
       - if tag.image.attached?
-        = image_tag tag_thumbnail_url(tag, :large), alt: "Final image of tag ##{tag.id}", decoding: 'async'
+        = image_tag tag_thumbnail_url(tag, :large), alt: "Final image of tag ##{tag.id} by #{tag_author(tag)}", decoding: 'async'
     -# ActiveSupport escapes characters that could close the script element.
     %script{ type: 'application/json' }!= tag.player_data.to_json
   .player__transport{ data: { player_controls: true } }

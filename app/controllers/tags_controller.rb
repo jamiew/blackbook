@@ -32,7 +32,7 @@ class TagsController < ApplicationController
     @browse_context = @set ? collection_browse_context : data_browse_context
     set_search_context(@browse_context) unless @set
 
-    if params[:page].present? && params[:page].to_i <= 0
+    if params[:page].present? && (integer_param(:page) || 0) <= 0
       flash.now[:error] = "Invalid page number specified"
       redirect_to(@set ? tag_set_path(@set) : tags_path) and return
     end
@@ -56,7 +56,8 @@ class TagsController < ApplicationController
 
   def show
     app = @tag.sexy_app_name.presence
-    set_page_title "Tag ##{@tag.id} by #{helpers.tag_author(@tag)}#{", drawn with #{app}" if app}"
+    set_page_title "#{helpers.tag_name(@tag)} by #{helpers.tag_author(@tag)}#{", drawn with #{app}" if app} " \
+                   "(#{@tag.created_at.year})"
 
     # Checked before the GML is touched, so a 304 costs no disk read.
     # iphone_rotate is in the etag because it changes the .gml body, and so are
@@ -361,7 +362,29 @@ class TagsController < ApplicationController
       prepare_collection_metadata
     else
       prepare_data_facets
-      set_page_title(@search_context ? search_page_title : 'All GML tags')
+      @index_title = @search_context ? search_page_title : 'All GML tags'
+      set_page_title(@index_title)
+      @canonical_url = data_canonical_url
+      @data_description = data_description
+      @noindex = @tags.empty?
+    end
+  end
+
+  # The page itself, without per_page or chips it does not use. On
+  # /users/:id/tags the account is in the path, not the query.
+  def data_canonical_url
+    query = @browse_context.except(:per_page)
+    query = query.except(:user_id) if request.path_parameters.key?(:user_id)
+    "#{request.base_url}#{request.path}#{"?#{query.to_query}" if query.any?}"
+  end
+
+  def data_description
+    count = helpers.pluralize(helpers.number_with_delimiter(@tags.total_entries), 'graffiti motion capture')
+    page = " Page #{@page}." if @page > 1
+    if @search_context
+      "#{search_page_title.truncate(70)} on 000000book: #{count} as GML files to replay or download.#{page}"
+    else
+      "Every tag in 000000book, newest first: #{count} as GML files. Replay any of them or download the data.#{page}"
     end
   end
 
@@ -422,7 +445,9 @@ class TagsController < ApplicationController
     elsif context[:location]
       @search_context = { key: :location, value: context[:location], conditions: ["location LIKE ?", context[:location]] }
     elsif context[:keywords]
-      @search_context = { key: :keywords, value: context[:keywords], conditions: ["gml_keywords LIKE ?", context[:keywords]] }
+      # Keywords are stored comma-separated, so a keyword matches anywhere in the list.
+      @search_context = { key: :keywords, value: context[:keywords],
+                          conditions: ["gml_keywords LIKE ?", "%#{Tag.sanitize_sql_like(context[:keywords])}%"] }
     elsif context[:user_id]
       @user = User.find_by_param(context[:user_id])
       raise ActiveRecord::RecordNotFound if @user.blank?

@@ -1,5 +1,14 @@
 - @user ||= current_user
-- content_for :description, "Graffiti tags by #{@user.login} on 000000book. Play each one back stroke by stroke, or download the GML."
+- total = @tags.total_entries
+- if total.positive?
+  - content_for :description, "#{pluralize(number_with_delimiter(total), 'graffiti tag')} by #{@user.login.truncate(40)} on 000000book, as GML motion captures. Play each one back or download the GML."
+- else
+  - content_for :description, "#{@user.login.truncate(40)} on 000000book, the open database of graffiti motion captures as GML files. No tags uploaded yet."
+- content_for :og_type, 'profile'
+- content_for :structured_data, json_ld(profile_structured_data(@user, total))
+- if total.positive?
+  - content_for :structured_data, json_ld({ '@context' => 'https://schema.org' }.merge(tag_list_structured_data(@tags, name: "Tags uploaded by #{@user.login}")))
+- content_for :structured_data, json_ld(breadcrumb_structured_data(['Writers', users_url], [@user.login, user_url(@user)]))
 - og_tag_card(@tags.first, "Tag ##{@tags.first.id} by #{@user.login}") if @tags.present?
 
 .page__head
@@ -10,7 +19,7 @@
   %ul.instruments{ style: 'border: 0; gap: 0' }
     %li.instrument
       %span.instrument__label Tags
-      %span.instrument__value= link_to @user.tags.count, user_tags_path(@user)
+      %span.instrument__value= link_to number_with_delimiter(total), user_tags_path(@user)
     %li.instrument
       %span.instrument__label Favorites
       %span.instrument__value= @user.favorites.count

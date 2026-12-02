@@ -1,9 +1,15 @@
 - who = tag_author(@tag)
-- content_for :description, "Tag ##{@tag.id}, motion-captured graffiti by #{who}#{" drawn with #{@tag.sexy_app_name}" if @tag.sexy_app_name.present?}. Play it back stroke by stroke, or download the GML."
-- og_tag_card(@tag, "Tag ##{@tag.id} by #{who}")
-- content_for :structured_data, json_ld(tag_structured_data(@tag))
+- set = @browse_context && @browse_context[:set]
+- description = tag_description(@tag)
+- content_for :description, description
+- og_tag_card(@tag, "#{tag_name(@tag)} by #{who}")
+- content_for :structured_data, json_ld(tag_structured_data(@tag, description, set: set))
+- content_for :structured_data, json_ld(tag_breadcrumb_structured_data(@tag, set: set))
 - content_for :head do
   = stylesheet_link_tag 'tag_transitions'
+  -# The same tag as data, for agents that read the head before the API docs.
+  %link{ rel: 'alternate', type: 'application/xml', href: tag_url(@tag, format: :gml), title: 'GML' }
+  %link{ rel: 'alternate', type: 'application/json', href: tag_url(@tag, format: :json), title: 'JSON' }
   - [@prev, @next].compact.each do |neighbour|
     %link{ rel: 'prefetch', href: tag_browse_path(neighbour, @browse_context) }
 .tag-detail

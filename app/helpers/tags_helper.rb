@@ -22,6 +22,11 @@ module TagsHelper
     tag.title.presence || "##{tag.id}"
   end
 
+  # A tag in titles and structured data: its own title when it has one.
+  def tag_name(tag)
+    tag.title.present? ? "#{tag.title}, tag ##{tag.id}" : "Tag ##{tag.id}"
+  end
+
   def tag_user_link(tag)
     if !tag.user.nil?
       link_to tag.user.login, user_path(tag.user), class: 'username_link'

@@ -1,3 +1,5 @@
+- content_for :description, "Writers and developers with accounts on 000000book, and how many graffiti tags each has uploaded as GML.#{" Page #{@page}." if @page > 1}"
+- content_for :structured_data, json_ld(breadcrumb_structured_data(['Writers', users_url]))
 .page__head
   %div
     %h1.page__title Writers
@@ -12,7 +14,7 @@
         = image_tag attachment_url(user, :photo, :small), alt: user.login
         %span.person__name= user.login
         %span.person__meta.meta
-          - count = user.tags.count
+          - count = @tag_counts.fetch(user.id, 0)
           = count.positive? ? pluralize(count, 'tag') : 'no tags'
           - unless user.iphone_uniquekey.blank?
             = '· paired'

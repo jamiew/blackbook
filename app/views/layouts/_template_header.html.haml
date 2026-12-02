@@ -1,20 +1,22 @@
 -# Pages set their own description and card with content_for(:description)
 -# and content_for(:og_image); everything else gets the site's.
-- description = content_for(:description).presence || "An open database of motion-captured graffiti. Every tag is a GML file: the writer's hand as coordinates and timestamps, replayable by anyone."
-- canonical = @canonical_url.presence || request.base_url + request.path
+- description = content_for(:description).presence || SeoHelper::SITE_DESCRIPTION
+-# A later page of a list is a page of its own, so it is its own canonical.
+- canonical = @canonical_url.presence || "#{request.base_url}#{request.path}#{"?page=#{@page.to_i}" if @page.to_i > 1}"
 - card = URI.join(request.base_url, content_for(:og_image).presence || '/images/social-card.jpg').to_s
 - card_alt = content_for(:og_image_alt).presence || 'A graffiti tag drawn at marker weight with its skeleton and readouts over it'
 - card_size = content_for(:og_image).blank? ? '1200x630' : content_for(:og_image_size).presence
 %head
   %meta{ charset: 'utf-8' }
+  %title= page_title
   -# Without this the layout renders at desktop width on phones, zoomed out.
   %meta{ name: 'viewport', content: 'width=device-width, initial-scale=1' }
-  %meta{ name: 'robots', content: @noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large' }
+  %meta{ name: 'robots', content: noindex? ? 'noindex,follow' : 'index,follow,max-image-preview:large' }
   %meta{ name: 'theme-color', content: '#000000' }
   %meta{ name: 'description', content: description }
   %link{ rel: 'canonical', href: canonical }
 
-  %meta{ property: 'og:type', content: 'website' }
+  %meta{ property: 'og:type', content: content_for(:og_type).presence || 'website' }
   %meta{ property: 'og:site_name', content: '#000000book' }
   %meta{ property: 'og:url', content: canonical }
   %meta{ property: 'og:title', content: page_title }
@@ -58,8 +60,6 @@
 
   -# Who and what this site is, for search engines and agents. Pages add
   -# their own block with content_for(:structured_data).
-  = json_ld('@context' => 'https://schema.org', '@graph' => [{ '@type' => 'WebSite', '@id' => "#{request.base_url}/#website", 'name' => '000000book', 'url' => request.base_url, 'description' => description, 'inLanguage' => 'en', 'publisher' => SeoHelper::PUBLISHER }, { '@type' => 'Organization', '@id' => 'https://fffff.at/#org', 'name' => 'Free Art and Technology Lab', 'alternateName' => 'F.A.T. Lab', 'url' => 'https://fffff.at' }])
+  = json_ld(site_structured_data)
   = content_for(:structured_data)
   = yield :head
-
-  %title= page_title

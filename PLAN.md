@@ -82,6 +82,11 @@ app cards, in the recorder.
   without artwork use a server-drawn 1200x630 card (`/data/:id/card.png`).
 - Copy says "tags", not "archived tags". 404s, including tags whose GML file is
   gone, no longer log backtraces or send exception mail.
+- Production data, 2026-12-01: Paperclip images attached to Active Storage
+  (3,209 files are missing on the new host, so those tags have no still). 767
+  tags with no drawable point deleted; backups are in the server's backup dir.
+- Crawlers: filter chips are nofollow and robots.txt keeps bots off filtered
+  `/data` combinations, which were most of the load and caused 502s.
 
 
 ## Next
@@ -91,11 +96,8 @@ app cards, in the recorder.
 
 - [ ] `./script/rehearse-migrations.sh` for `add_source_url_to_visualizations`
       before it ships. Needs SSH to production.
-- [ ] Run `active_storage:backfill` on the new host: 66,745 tag images are on
-      disk but unattached, so their pages hide the final-image toggle. 3,209
-      files are missing there; spot checks found them missing on the old host
-      too. Needs a backup and its own approval.
-- [ ] Decide what to do with tags that have no drawable points.
+- [ ] More app capacity: one Puma process on a 2-CPU, 1GB container saturates
+      under crawler traffic. A second worker needs more memory.
 - [ ] Legacy forms: `tags/_form`, `tags/validator`, `users/{edit,new}`,
       `user_sessions/new`, `home/_notifications`, `favorites/index`.
 - [ ] Request specs for the remaining pages; an accessibility sweep with a tool.

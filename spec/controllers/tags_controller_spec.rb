@@ -267,7 +267,7 @@ describe TagsController do
       get :show, params: { id: @tag.to_param }
       expect(response.body).to match(%r{<link href="http://test.host/data/#{@tag.id}" rel="canonical">})
       expect(response.body).to include("/data/#{@tag.id}/card.png\" property=\"og:image\"")
-      expect(response.body).to match(/content="Tag ##{@tag.id}, motion-captured graffiti[^"]*" name="description"/)
+      expect(response.body).to match(/content="Graffiti tag ##{@tag.id} by JDUBS[^"]*" name="description"/)
 
       @tag.image.attach(io: StringIO.new('x'), filename: 'still.png', content_type: 'image/png')
       get :show, params: { id: @tag.to_param }

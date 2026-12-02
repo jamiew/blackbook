@@ -1,3 +1,7 @@
+- description = "Capture apps, players and toys that write or read Graffiti Markup Language: #{pluralize(number_with_delimiter(@visualizations.total_entries), 'application')}, with tags made by each.#{" Page #{@page}." if @page > 1}"
+- content_for :description, description
+- content_for :structured_data, json_ld(apps_structured_data(@visualizations, description, @canonical_url))
+- content_for :structured_data, json_ld(breadcrumb_structured_data(['Applications', visualizations_url]))
 .page__head
   %div
     %h1.page__title Applications

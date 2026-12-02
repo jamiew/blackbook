@@ -1,11 +1,13 @@
 - can_edit = is_owner?(@visualization) || is_admin?
-- content_for :description, "#{@visualization.name}: #{@visualization.description.to_s.truncate(150)}"
+- about_app = @visualization.description.to_s.squish.presence || 'an application that reads or writes Graffiti Markup Language (GML), listed on 000000book'
+- content_for :description, "#{@visualization.name}: #{about_app}".truncate(170, separator: ' ')
 - if @visualization.image.attached?
   - content_for :og_image, attachment_url(@visualization, :image, :large)
   - content_for :og_image_alt, "#{@visualization.name}, screenshot"
 - elsif @sample
   - og_tag_card(@sample, "Tag ##{@sample.id}, made with #{@visualization.name}")
 - content_for :structured_data, json_ld(app_structured_data(@visualization))
+- content_for :structured_data, json_ld(breadcrumb_structured_data(['Applications', visualizations_url], [@visualization.name, visualization_url(@visualization)]))
 - null = content_tag(:span, 'null', class: 'specs__value--null')
 
 .page__head

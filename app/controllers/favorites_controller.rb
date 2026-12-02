@@ -16,6 +16,7 @@ class FavoritesController < ApplicationController
     @favorites = @tags
 
     set_page_title "Your favorites"
+    @noindex = true
     render template: 'tags/index'
   end
 

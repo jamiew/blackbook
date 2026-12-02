@@ -1,12 +1,17 @@
 - unless @set
-  = auto_discovery_link_tag(:rss, params.merge({ format: :rss }), title: page_title)
+  = auto_discovery_link_tag(:rss, url_for(request.query_parameters.except('page').merge(format: :rss, only_path: true)), title: page_title)
 - if @set
   - content_for :description, @set_description
   - og_tag_card(@tags.first, "#{@set_title}: tag ##{@tags.first.id} by #{tag_author(@tags.first)}") if @tags.any?
-  - collection_data = collection_structured_data(@set_title, @set_description, @canonical_url, @tags, @page)
-  - content_for :structured_data, json_ld(collection_data)
-- else
+  - content_for :structured_data, json_ld(collection_structured_data(@set_title, @set_description, @canonical_url, @tags))
+  - content_for :structured_data, json_ld(breadcrumb_structured_data(['Data', tags_url], [@set_title, tag_set_url(@set)]))
+- elsif @canonical_url
+  - content_for :description, @data_description
   - content_for :structured_data, json_ld(dataset_structured_data(archive_total))
+  - content_for :structured_data, json_ld(collection_structured_data(@index_title, @data_description, @canonical_url, @tags))
+  - crumbs = [['Data', tags_url]]
+  - crumbs << [@index_title, @canonical_url] if @search_context
+  - content_for :structured_data, json_ld(breadcrumb_structured_data(*crumbs))
 
 = render 'tags/sets_nav', current_set: @set
 

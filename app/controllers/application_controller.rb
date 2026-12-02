@@ -1,7 +1,7 @@
 # Filters added to this controller apply to all controllers in the application.
 # Likewise, all the methods added will be available for all controllers.
 class ApplicationController < ActionController::Base
-  helper_method :current_user, :page_title, :set_page_title
+  helper_method :current_user, :page_title, :set_page_title, :noindex?
 
   # Rate limiting keeps its own store rather than sharing Rails.cache, which is
   # an unconfigured file store backing the expensive Tag#gml_hash GML parse.
@@ -108,6 +108,14 @@ class ApplicationController < ActionController::Base
 
   def page_title
     @page_title || '000000book'
+  end
+
+  # Forms and account pages are nothing a search result should land on. Pages
+  # that are thin for other reasons set @noindex themselves.
+  NOINDEX_ACTIONS = %w[new edit create update].freeze
+
+  def noindex?
+    @noindex || NOINDEX_ACTIONS.include?(action_name)
   end
 
   # Catch-all render for no-permission errors

@@ -18,7 +18,22 @@ class DocsController < ApplicationController
   # convention. Served from the same file list as /docs, so it cannot drift.
   def llms
     @docs = DocsPage.all
-    render plain: render_to_string(template: "docs/llms", formats: [:text]),
-           content_type: "text/plain"
+    expires_in 1.hour, public: true
+    render plain: llms_index, content_type: "text/plain"
+  end
+
+  # llms.txt followed by every public docs page, for an agent that wants the
+  # whole reference in one request.
+  def llms_full
+    @docs = DocsPage.all
+    pages = @docs.map { |page| "---\nSource: #{request.base_url}#{page.url_path}.md\n\n#{page.markdown}" }
+    expires_in 1.hour, public: true
+    render plain: [llms_index, *pages].join("\n\n"), content_type: "text/plain"
+  end
+
+  private
+
+  def llms_index
+    render_to_string(template: "docs/llms", formats: [:text])
   end
 end

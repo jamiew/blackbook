@@ -1,6 +1,13 @@
-- content_for :description, "#{@doc.title}. Documentation for the 000000book API and the Graffiti Markup Language."
+-# The page's own opening paragraph when it is long enough to say something.
+- summary = @doc.summary.truncate(170, separator: ' ')
+- description = summary.length >= 50 ? summary : "#{@doc.title}. Documentation for the 000000book API and the Graffiti Markup Language."
+- content_for :description, description
+- content_for :og_type, 'article'
 - content_for :head, tag.link(rel: 'alternate', type: 'text/markdown', href: "#{request.base_url}#{@doc.url_path}.md")
-- content_for :structured_data, json_ld(doc_structured_data(@doc))
+- content_for :structured_data, json_ld(doc_structured_data(@doc, description))
+- crumbs = [['Docs', docs_url]]
+- crumbs << [@doc.title, request.base_url + @doc.url_path] unless @doc.slug == 'README'
+- content_for :structured_data, json_ld(breadcrumb_structured_data(*crumbs))
 - sections = { 'api' => 'API', 'gml' => 'GML', 'examples' => 'Examples', nil => 'Running it' }
 - pages = DocsPage.all.reject { |p| p.slug == 'README' }.group_by { |p| p.slug.include?('/') ? p.slug.split('/').first : nil }
 

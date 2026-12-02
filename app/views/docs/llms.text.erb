@@ -1,30 +1,70 @@
 # 000000book
 
-> An open database of Graffiti Markup Language (GML) files, running since 2009.
-> Tens of thousands of graffiti motion-capture tags. Everything is public and
-> anonymous: there is no API key, and none is needed.
+> An open database of Graffiti Markup Language (GML) files: <%= number_with_delimiter(archive_total) %> graffiti tags
+> recorded as motion, collected since 2009. Everything is public and free to
+> use; there is no API key, and none is needed.
 
-GML is an XML format that records a graffiti tag as timed stroke points, so the
-same gesture can be replayed by a laser projector, a browser canvas, or a robot
-arm. Every endpoint below allows cross-origin requests from any origin, and also
-accepts a `?callback=` parameter for JSONP.
+000000book (also written #000000book, "blackbook") was started by members of
+F.A.T. Lab. Writers upload tags from capture apps such as Graffiti Analysis,
+DustTag, Fat Tag and the EyeWriter; programmers build players, visualizations
+and tools on the same files.
 
-Reads are limited to 300 requests a minute per IP address, uploads to 30 an hour.
-Responses carry `ETag` and `Last-Modified`; send `If-None-Match` and you will get
-a `304` instead of a body. Please do that if you are polling.
+## What GML is
 
-## Endpoints
+GML is an XML format that records how a tag was drawn, not just what it looks
+like. A `<drawing>` holds one `<stroke>` per pen-down, and each stroke holds
+`<pt>` elements with `x`, `y` and `time` in seconds from the start. Coordinates
+are often normalized to a 0–1 canvas; `<environment>` records the capture's
+screen bounds and which way was up. The same file can be replayed in a browser,
+projected with a laser or drawn by a robot. Some tags also carry a still image
+from the app that captured them.
 
-Base URL `<%= request.base_url %>`.
+Introduction and a worked example: <%= request.base_url %>/docs
 
-- `GET /data.json` — list tags, newest first. Filter with `app`, `user`,
-  `location` or `keywords`. Page with `page` and `per_page` (default 15, max 100).
-  Also available as `.xml` and `.rss`.
-- `GET /data/{id}.json` — one tag, with its full GML parsed into nested JSON.
-  `?preview=1` cuts it to about 300 points for drawing small; `?player=1` is
-  the full-fidelity payload the site's own player uses.
-- `GET /data/{id}.gml` — the raw GML file. This is the canonical format.
-- `GET /data/{id}.xml` — tag metadata only, without the GML.
+## Fetching a tag
+
+Tag ids are integers. For tag `{id}`:
+
+- `<%= request.base_url %>/data/{id}` — the page: player, stroke/point/duration
+  readout, author, app, date, location, keywords and links to the files.
+- `<%= request.base_url %>/data/{id}.gml` — the raw GML file. This is the canonical format.
+- `<%= request.base_url %>/data/{id}.json` — metadata with the whole GML parsed into nested JSON.
+- `<%= request.base_url %>/data/{id}.json?preview=1` — strokes sampled to about 300
+  points as `[x, y, time]` triples, for drawing small.
+- `<%= request.base_url %>/data/{id}.json?player=1` — every point as `[x, y, time]`
+  triples, the payload the site's own player uses.
+- `<%= request.base_url %>/data/{id}.xml` — metadata only, without the GML.
+- `<%= request.base_url %>/data/{id}/card.png` — the strokes drawn as a 1200x630 PNG,
+  for tags without a still of their own. 404 when there is nothing to draw.
+
+## Collections
+
+<% Tag::SETS.each do |set, name| -%>
+- [<%= name %>](<%= set == 'featured' ? root_url : tag_set_url(set) %>): <%= Tag::SET_DESCRIPTIONS.fetch(set) %>
+<% end -%>
+
+## Page map
+
+- `/` — featured tags, with a player.
+- `/data` — every tag, newest first, 15 a page (`?page=N`).
+- `/data/{collection}` — the collections above.
+- `/apps` and `/apps/{id}` — applications that read or write GML.
+- `/users`, `/users/{login}` and `/users/{login}/tags` — accounts and their uploads.
+- `/upload` — capture apps, and a recorder to draw a tag in the browser.
+- `/about`, `/activity`, `/docs`.
+- `/sitemap.xml` — a sitemap index that lists every tag.
+
+## API
+
+Base URL `<%= request.base_url %>`. Every endpoint allows cross-origin requests
+from any origin, and also accepts a `?callback=` parameter for JSONP.
+
+- `GET /data.json` — list tags, newest first. Search one field with `app`,
+  `user` (anonymous device codename), `author`, `location`, `keywords`
+  (matches anywhere in the tag's keyword list) or `user_id` (account login or
+  id). Narrow with `has=still`, `from=device`, `who=claimed` or `who=anon`, and
+  `year=2010`. Page with `page` and `per_page` (default 15, max 100). Also
+  available as `.xml` and `.rss`.
 - `GET /latest.gml` — the most recently uploaded tag. Takes no filters.
 - `GET /random.gml` — a random tag. Takes no filters.
 - `POST /data` — upload a tag. Send `gml` and `application`. Returns the new
@@ -36,10 +76,19 @@ Base URL `<%= request.base_url %>`.
 `.json` on a single tag includes the whole GML document as nested JSON, so you
 do not have to parse XML. `.xml` is metadata only.
 
+## Rate limits and caching
+
+Reads are limited to 300 requests a minute per IP address, uploads to 30 an
+hour; past the limit you get a `429` with `Retry-After`. API responses carry
+`ETag` and `Last-Modified`; send `If-None-Match` and you will get a `304`
+instead of a body. Please do that if you are polling, and prefer the `.gml` and
+`.json` files to scraping HTML.
+
 ## Documentation
 
 Append `.md` to any page under `/docs` for the markdown itself, for example
-`<%= request.base_url %>/docs/api/downloading-gml.md`.
+`<%= request.base_url %>/docs/api/downloading-gml.md`. Every page in one file:
+<%= request.base_url %>/llms-full.txt
 
 <% @docs.select(&:reference?).each do |page| -%>
 - [<%= page.title %>](<%= request.base_url %><%= page.url_path %>)<%= ": #{page.summary}" if page.summary.present? %>

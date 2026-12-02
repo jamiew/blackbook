@@ -2,7 +2,7 @@
 - content_for :og_image, '/images/about-featured.jpg'
 - content_for :og_image_size, '1200x900'
 - content_for :og_image_alt, 'Four featured final-image captures: Katsu 4, Jesus Saves, Seen and She, arranged on black'
-- content_for :structured_data, json_ld('@context' => 'https://schema.org', '@type' => 'AboutPage', 'name' => 'About 000000book', 'url' => about_url, 'mainEntity' => { '@id' => "#{request.base_url}/#website" })
+- content_for :structured_data, json_ld(about_structured_data)
 .about
   .about__intro
     .about__intro-copy

@@ -52,8 +52,11 @@ Migrations never run automatically on deploy; run them on purpose with
   browse page's swaps. Rotation is decided on the client with upstream
   `isLandscape` from the `up` vector each payload carries.
 - Every page carries a description, canonical, OpenGraph card and JSON-LD
-  (`SeoHelper`); `/docs/*.md` serves raw markdown; `/llms.txt` and
-  `/openapi.yaml` describe the API. `spec/requests/seo_spec.rb` checks all of it.
+  (`SeoHelper`, `TagSeoHelper`, `PageSeoHelper`); `/docs/*.md` serves raw
+  markdown; `/llms.txt`, `/llms-full.txt` and `/openapi.yaml` describe the API.
+  `/sitemap.xml` is an index of every tag in files of 10,000 ids. List pages
+  and sitemaps must not read GML; only a single tag's page may.
+  `spec/requests/seo_spec.rb` and `sitemap_spec.rb` check all of it.
 - Test UI changes with `agent-browser` at 1440 and 390 wide. Thumbnails only
   draw once their cells scroll into view.
 - Per-browser choices live in `localStorage`: the player's look

@@ -80,7 +80,13 @@ Rails.application.routes.draw do
   get '/docs/*path' => 'docs#show', as: 'doc', format: false
   get '/api' => redirect('/docs/api'), as: 'api'
   get '/llms.txt' => 'docs#llms', as: 'llms'
-  get '/sitemap.xml' => 'home#sitemap', as: 'sitemap', defaults: { format: 'xml' }
+  get '/llms-full.txt' => 'docs#llms_full', as: 'llms_full'
+
+  # A sitemap index: the pages, then every tag in files of ids.
+  get '/sitemap.xml' => 'sitemaps#index', as: 'sitemap', defaults: { format: 'xml' }
+  get '/sitemaps/pages.xml' => 'sitemaps#pages', as: 'pages_sitemap', defaults: { format: 'xml' }
+  get '/sitemaps/tags-:file.xml' => 'sitemaps#tags', as: 'tags_sitemap', constraints: { file: /\d+/ },
+                                     defaults: { format: 'xml' }
 
   root controller: 'home', action: 'index'
 end

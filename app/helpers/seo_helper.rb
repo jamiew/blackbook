@@ -1,7 +1,38 @@
-# What a page says about itself to search engines and agents, as JSON-LD.
-# The layout adds the site and its publisher; these describe the page.
+# What a page says about itself to search engines and agents: the site, its
+# link-preview card and breadcrumbs. TagSeoHelper and PageSeoHelper describe
+# the page types as JSON-LD.
 module SeoHelper
   PUBLISHER = { '@id' => 'https://fffff.at/#org' }.freeze
+  SITE_DESCRIPTION = "An open database of motion-captured graffiti. Every tag is a GML file: the writer's hand " \
+                     'as coordinates and timestamps, replayable by anyone.'.freeze
+  DATASET_NAME = '000000book: the Graffiti Markup Language database'.freeze
+
+  # The team as /about credits them.
+  TEAM = {
+    'Jamie Wilkinson' => 'http://jamiedubs.com/', 'Evan Roth' => 'https://www.evan-roth.com/',
+    'Theodore Watson' => 'http://www.theowatson.com/', 'Chris Sugrue' => 'http://csugrue.com/',
+    'Todd Vanderlin' => 'http://toddvanderlin.com/'
+  }.freeze
+  CONTRIBUTORS = { 'Manolis Perrakis' => 'http://art.manorius.com/' }.freeze
+
+  # The site and its publisher, on every page. The search box searches GML
+  # keywords, which is the one free-text field /data matches by substring.
+  def site_structured_data
+    {
+      '@context' => 'https://schema.org',
+      '@graph' => [
+        { '@type' => 'WebSite', '@id' => "#{request.base_url}/#website", 'name' => '000000book',
+          'alternateName' => ['#000000book', 'Blackbook'], 'url' => root_url, 'description' => SITE_DESCRIPTION,
+          'inLanguage' => 'en', 'publisher' => PUBLISHER,
+          'potentialAction' => {
+            '@type' => 'SearchAction', 'query-input' => 'required name=search_term_string',
+            'target' => { '@type' => 'EntryPoint', 'urlTemplate' => "#{tags_url}?keywords={search_term_string}" }
+          } },
+        { '@type' => 'Organization', '@id' => PUBLISHER['@id'], 'name' => 'Free Art and Technology Lab',
+          'alternateName' => 'F.A.T. Lab', 'url' => 'https://fffff.at' }
+      ]
+    }
+  end
 
   # The link-preview picture for a page about a tag: its own final image when
   # it has one, otherwise its strokes drawn by TagCard. With nothing to draw,
@@ -18,74 +49,47 @@ module SeoHelper
     content_for :og_image_alt, alt
   end
 
-  def collection_structured_data(title, description, canonical_url, tags, page)
-    offset = (page - 1) * tags.per_page
+  # [name, url] pairs from below the home page down to this one.
+  def breadcrumb_structured_data(*crumbs)
     {
-      '@context' => 'https://schema.org', '@type' => 'CollectionPage',
-      'name' => title, 'description' => description, 'url' => canonical_url,
-      'mainEntity' => {
-        '@type' => 'ItemList', 'numberOfItems' => tags.total_entries,
-        'itemListElement' => tags.each_with_index.map do |tag, index|
-          {
-            '@type' => 'ListItem', 'position' => offset + index + 1,
-            'item' => { '@type' => 'CreativeWork', 'name' => "Tag ##{tag.id}", 'url' => tag_url(tag) }
-          }
-        end
-      }
+      '@context' => 'https://schema.org', '@type' => 'BreadcrumbList',
+      'itemListElement' => [['000000book', root_url], *crumbs].each_with_index.map do |(name, url), index|
+        { '@type' => 'ListItem', 'position' => index + 1, 'name' => name, 'item' => url }
+      end
     }
   end
 
-  def tag_structured_data(tag)
-    still = content_for(:og_image).presence
-    {
-      '@context' => 'https://schema.org', '@type' => 'CreativeWork',
-      'name' => "Tag ##{tag.id}", 'url' => tag_url(tag), 'dateCreated' => tag.created_at.iso8601,
-      'creator' => { '@type' => 'Person', 'name' => tag_author(tag) },
-      'isPartOf' => { '@type' => 'Dataset', 'name' => '000000book', 'url' => tags_url },
-      'encodingFormat' => 'application/xml',
-      'keywords' => tag.gml_keywords.presence, 'contentLocation' => tag.location.presence,
-      'associatedMedia' => { '@type' => 'DataDownload', 'name' => 'Graffiti Markup Language file',
-                             'contentUrl' => tag_url(tag, format: :gml), 'encodingFormat' => 'application/xml' },
-      'image' => still && URI.join(request.base_url, still).to_s
-    }.compact
+  def collection_url(set)
+    set == 'featured' ? root_url : tag_set_url(set)
   end
 
-  def app_structured_data(app)
-    {
-      '@context' => 'https://schema.org', '@type' => 'SoftwareApplication',
-      'name' => app.name, 'url' => visualization_url(app), 'applicationCategory' => 'DesignApplication',
-      'description' => app.description.presence, 'softwareVersion' => app.version.presence,
-      'author' => app.authors.presence && { '@type' => 'Person', 'name' => app.authors },
-      'sameAs' => app.website.presence, 'codeRepository' => app.source_url.presence,
-      'image' => app.image.attached? ? URI.join(request.base_url, attachment_url(app, :image, :large)).to_s : nil
-    }.compact
-  end
-
-  def dataset_structured_data(total)
-    {
-      '@context' => 'https://schema.org', '@type' => 'Dataset',
-      'name' => '000000book: the Graffiti Markup Language database',
-      'description' => "Motion-captured graffiti tags as GML files. Each is a writer's hand as timed x and y " \
-                       'coordinates, uploaded by capture apps since 2009. Public, no key needed.',
-      'url' => tags_url, 'isAccessibleForFree' => true, 'temporalCoverage' => "2009/#{Date.current.year}",
-      'creator' => PUBLISHER, 'size' => "#{total} tags",
-      'distribution' => [
-        { '@type' => 'DataDownload', 'encodingFormat' => 'application/json', 'contentUrl' => tags_url(format: :json) },
-        { '@type' => 'DataDownload', 'encodingFormat' => 'application/rss+xml',
-          'contentUrl' => tags_url(format: :rss) },
-        { '@type' => 'DataDownload', 'encodingFormat' => 'application/yaml', 'name' => 'OpenAPI description',
-          'contentUrl' => "#{request.base_url}/openapi.yaml" }
-      ]
-    }
-  end
-
-  def doc_structured_data(doc)
+  def doc_structured_data(doc, description)
     {
       '@context' => 'https://schema.org', '@type' => 'TechArticle', 'headline' => doc.title,
-      'url' => request.base_url + doc.url_path, 'inLanguage' => 'en',
-      'isPartOf' => { '@id' => "#{request.base_url}/#website" },
+      'description' => description, 'url' => request.base_url + doc.url_path, 'inLanguage' => 'en',
+      'isPartOf' => { '@id' => "#{request.base_url}/#website" }, 'publisher' => PUBLISHER,
       'encoding' => { '@type' => 'MediaObject', 'encodingFormat' => 'text/markdown',
                       'contentUrl' => "#{request.base_url}#{doc.url_path}.md" }
     }
+  end
+
+  def about_structured_data
+    {
+      '@context' => 'https://schema.org', '@type' => 'AboutPage', 'name' => 'About 000000book', 'url' => about_url,
+      'mainEntity' => { '@id' => "#{request.base_url}/#website" },
+      'about' => PUBLISHER.merge('@type' => 'Organization', 'name' => 'Free Art and Technology Lab',
+                                 'member' => people_structured_data(TEAM)),
+      'contributor' => people_structured_data(CONTRIBUTORS)
+    }
+  end
+
+  private
+
+  def absolute_url(path)
+    URI.join(request.base_url, path).to_s
+  end
+
+  def people_structured_data(people)
+    people.map { |name, url| { '@type' => 'Person', 'name' => name, 'url' => url } }
   end
 end

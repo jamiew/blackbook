@@ -312,14 +312,22 @@ class Tag < ApplicationRecord
       strokes: strokes }
   end
 
+  # Strokes, points and the last timestamp in seconds, before the player has
+  # repaired the timeline. Parses the GML, so it is for one tag's page, never a list.
+  def stats
+    @stats ||= begin
+      strokes = player_data[:strokes]
+      { strokes: strokes.size, points: strokes.sum { |stroke| stroke[:points].size },
+        seconds: strokes.flat_map { |stroke| stroke[:points] }.map(&:last).max || 0 }
+    end
+  end
+
   # What the player's head shows before JS has repaired the timeline: strokes,
   # points, seconds, and whether the capture was sideways. player.js replaces
   # it with the repaired numbers, in the same shape, so nothing moves.
   def readout
-    strokes = player_data[:strokes]
-    points = strokes.sum { |stroke| stroke[:points].size }
-    seconds = strokes.flat_map { |stroke| stroke[:points] }.map(&:last).max || 0
-    ["#{strokes.size} #{strokes.size == 1 ? 'stroke' : 'strokes'}", "#{points} pts", format('%05.2fs', seconds),
+    strokes, points, seconds = stats.values_at(:strokes, :points, :seconds)
+    ["#{strokes} #{strokes == 1 ? 'stroke' : 'strokes'}", "#{points} pts", format('%05.2fs', seconds),
      (landscape_capture? ? 'rot 90°' : nil)].compact.join('  //  ')
   end
 

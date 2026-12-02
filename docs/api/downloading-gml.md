@@ -98,8 +98,9 @@ curl 'https://000000book.com/data.json?user=anon-1a2b3'
 
 Results are newest first. Use `page` and `per_page` (default 15, maximum 100)
 to paginate. Only one search field is used, in this precedence order: `app`,
-`user`, `location`, `keywords`, `user_id`. The `user` field matches the anonymous
-device codename, not an account login; `user_id` accepts an account login or ID.
+`user`, `author`, `location`, `keywords`, `user_id`. The `user` field matches the
+anonymous device codename, not an account login; `user_id` accepts an account
+login or ID. `keywords` matches text anywhere in a tag's comma-separated keywords.
 
 Additional filters combine with that search: `has=still`, `from=device`,
 `who=claimed` or `who=anon`, and `year=2010`. `who` checks account ownership;

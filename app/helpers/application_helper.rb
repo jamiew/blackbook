@@ -37,11 +37,17 @@ module ApplicationHelper
   # Writers and apps store a website as typed, so it may lack a scheme or be
   # blank. Nil when blank, so a view can `= website_link(x)` and print nothing.
   def website_link(url)
+    href = website_href(url)
+    return if href.nil?
+
+    link_to url.sub(%r{\Ahttps?://}i, '').chomp('/'), href, rel: 'nofollow noopener', target: '_blank'
+  end
+
+  # The same website as a URL a crawler can follow, or nil when blank.
+  def website_href(url)
     return if url.blank?
 
-    scheme = %r{\Ahttps?://}i
-    href = url.match?(scheme) ? url : "http://#{url}"
-    link_to url.sub(scheme, '').chomp('/'), href, rel: 'nofollow noopener', target: '_blank'
+    url.match?(%r{\Ahttps?://}i) ? url : "http://#{url}"
   end
 
   # The vendored canvasplayer. It is served from public/ because Propshaft would
@@ -65,7 +71,10 @@ module ApplicationHelper
             else
               query.merge(on)
             end
-    link_to label, url_for(query.merge(only_path: true)), class: 'chip', 'aria-current' => (active ? 'true' : nil)
+    # nofollow: every combination of chips is its own URL, and crawlers walking
+    # them all were most of the site's load.
+    link_to label, url_for(query.merge(only_path: true)), class: 'chip', rel: 'nofollow',
+                                                          'aria-current' => (active ? 'true' : nil)
   end
 
   # A JSON-LD block for the head. Rails' encoder escapes < and >, so a

@@ -41,8 +41,9 @@ paths:
       parameters:
         - { name: app, in: query, schema: { type: string }, description: Filter by application name }
         - { name: user, in: query, schema: { type: string }, description: Filter by anonymous device codename, e.g. anon-1a2b3 }
+        - { name: author, in: query, schema: { type: string }, description: Filter by the credited artist }
         - { name: location, in: query, schema: { type: string } }
-        - { name: keywords, in: query, schema: { type: string } }
+        - { name: keywords, in: query, schema: { type: string }, description: Matches text anywhere in the tag's comma-separated GML keywords }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 15 } }
         - $ref: '#/components/parameters/Callback'
