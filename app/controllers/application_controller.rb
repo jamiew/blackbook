@@ -5,9 +5,10 @@ class ApplicationController < ActionController::Base
 
   # Rate limiting keeps its own store rather than sharing Rails.cache, which is
   # an unconfigured file store backing the expensive Tag#gml_hash GML parse.
-  # One host, one Puma process, so an in-memory counter is accurate. It resets
-  # on deploy and is not shared during a two-container rollover; that is
-  # acceptable because these limits protect anonymous writes, not access.
+  # Each Puma worker counts on its own, so a client spread across workers can
+  # get up to WEB_CONCURRENCY times the limit. Counters reset on deploy. That is
+  # acceptable: these limits stop floods and protect anonymous writes, they are
+  # not exact quotas.
   RATE_LIMIT_STORE = ActiveSupport::Cache::MemoryStore.new(size: 8.megabytes)
 
   # Rails interpolates a JSONP callback into the response body without escaping
@@ -78,7 +79,7 @@ class ApplicationController < ActionController::Base
 
   # Safe pagination parameter handling with customizable defaults
   def pagination_params(page: nil, per_page: 20, max_per_page: 100)
-    requested_per_page = params[:per_page]&.to_i
+    requested_per_page = integer_param(:per_page)
     safe_per_page = if requested_per_page&.positive?
                       [requested_per_page, max_per_page].min
                     else
@@ -86,9 +87,16 @@ class ApplicationController < ActionController::Base
                     end
 
     [
-      [page || params[:page].to_i, 1].max,  # page
-      safe_per_page                         # per_page
+      [page || integer_param(:page) || 1, 1].max, # page
+      safe_per_page # per_page
     ]
+  end
+
+  # A query parameter as an integer, or nil. Scanners send `page[x]=1`, which
+  # arrives as a hash and has no #to_i.
+  def integer_param(key)
+    value = params[key]
+    Integer(value, 10, exception: false) if value.is_a?(String)
   end
 
   # Modify the global page title -- could also use @page_title
