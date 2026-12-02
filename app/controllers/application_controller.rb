@@ -1,5 +1,3 @@
-# Filters added to this controller apply to all controllers in the application.
-# Likewise, all the methods added will be available for all controllers.
 class ApplicationController < ActionController::Base
   helper_method :current_user, :page_title, :set_page_title, :noindex?
 
@@ -15,12 +13,6 @@ class ApplicationController < ActionController::Base
   # it, as `/**/name(...)`. Anything that is not a plain function name is
   # dropped rather than reflected back at whoever asked for it.
   JSONP_CALLBACK = /\A[A-Za-z_$][\w$.]{0,63}\z/
-
-  # Don't show raw GML in the logs
-  # filter_parameter_logging :password, :password_confirmation, :gml, :data
-  # protect_from_forgery
-
-  # before_action :activate_authlogic
 
   # Beta gate, off unless both are set. Here rather than in nginx because
   # kamal-proxy owns 80 and 443 and has no basic auth. To turn it on, add both
@@ -77,19 +69,11 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  # Safe pagination parameter handling with customizable defaults
-  def pagination_params(page: nil, per_page: 20, max_per_page: 100)
+  # [page, per_page] from the query, clamped to sane values.
+  def pagination_params(per_page: 20)
     requested_per_page = integer_param(:per_page)
-    safe_per_page = if requested_per_page&.positive?
-                      [requested_per_page, max_per_page].min
-                    else
-                      per_page
-                    end
-
-    [
-      [page || integer_param(:page) || 1, 1].max, # page
-      safe_per_page # per_page
-    ]
+    per_page = [requested_per_page, 100].min if requested_per_page&.positive?
+    [[integer_param(:page) || 1, 1].max, per_page]
   end
 
   # A query parameter as an integer, or nil. Scanners send `page[x]=1`, which
@@ -99,9 +83,8 @@ class ApplicationController < ActionController::Base
     Integer(value, 10, exception: false) if value.is_a?(String)
   end
 
-  # Modify the global page title -- could also use @page_title
   def set_page_title(title, suffix = true)
-    title += (suffix ? " - 000000book" : '')
+    title += " - 000000book" if suffix
     title += " (page #{@page})" if @page.to_i > 1
     @page_title = title
   end
@@ -118,10 +101,8 @@ class ApplicationController < ActionController::Base
     @noindex || NOINDEX_ACTIONS.include?(action_name)
   end
 
-  # Catch-all render for no-permission errors
   def permission_denied
-    flash.now[:error] = "You don't have permission to do that"
-    render plain: flash[:error], status: :forbidden
+    render plain: "You don't have permission to do that", status: :forbidden
   end
 
   private
@@ -148,61 +129,44 @@ class ApplicationController < ActionController::Base
     @current_user = nil
   end
 
-  def logged_in?
-    !current_user.nil?
-  end
-  helper_method :logged_in?
-
   def is_admin?
-    !current_user.nil? && current_user.admin?
+    current_user&.admin? || false
   end
-  alias admin? is_admin?
-  helper_method :is_admin?, :admin?
+  helper_method :is_admin?
 
-  # e.g. use more than just .user -- current_object is also unreliable
-  def is_owner?(object = nil)
-    object = @current_object if object.nil? && !@current_object.nil? # Hijack into
-    !current_user.nil? && !object.nil? && object.respond_to?(:user) && object.user == current_user
+  def is_owner?(object)
+    current_user.present? && object.respond_to?(:user) && object.user == current_user
   end
   helper_method :is_owner?
 
-  # Permission requirements
   def require_user
     return if current_user
 
     store_location
     flash[:error] = "You must be logged in to do that"
     redirect_to(login_path)
-    false
   end
 
   def require_no_user
     return unless current_user
 
-    store_location
-    flash[:error] = "You must *not* be logged-in to access that."
+    flash[:error] = "You're already logged in."
     redirect_to(user_path(current_user))
   end
 
   def require_admin
-    return if current_user && is_admin?
+    return if is_admin?
 
-    logger.warn "require_admin failed (!!)"
     store_location
-    flash[:error] =
-      "You don't have permission to access this page. Your IP #{request.remote_addr} has been logged & reported."
-    redirect_to(logged_in? ? root_path : login_path)
+    flash[:error] = "You don't have permission to access this page."
+    redirect_to(current_user ? root_path : login_path)
   end
 
-  # Stash the current page for use in redirection, e.g. login
-  # using :back doesn't work inside a POST
+  # Remembers the page to return to after logging in.
   def store_location
     session[:return_to] = request.url
   end
 
-  # Allow for using all 3 of: a specific redirect_to, a general :back, OR the specified default
-  # Update: skipping out on using :back -- it causes a lot of goofiness. If you want that kind of functionality,
-  #  use :store_location explicitly on the callin page
   def redirect_back_or_default(default, opts = {})
     if session[:return_to].blank?
       redirect_to(default, opts)
@@ -212,13 +176,8 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  # Request params stripped of internal route info
+  # Request params without the routing keys.
   def clean_params
-    excludes = %i[controller action id format]
-    params.reject { |k, _v| excludes.include?(k.to_sym) }
+    params.except(:controller, :action, :id, :format)
   end
-
-  def dev? = Rails.env.development?
-  def production? = Rails.env.production?
-  helper_method :dev?, :production?
 end

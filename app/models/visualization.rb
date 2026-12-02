@@ -16,8 +16,7 @@ class Visualization < ApplicationRecord
   # Both are internal owner ids: who submitted it, and which admin approved it.
   PRIVATE_ATTRIBUTES = %w[user_id approved_by].freeze
 
-  # supported application types; stored as an Array to maintain order pre-ruby 1.9
-  # possibly rename to 'language'? Not sure. Little distinction atm
+  # [label, value] pairs, in the order the form lists them.
   KINDS = [
     ['', ''], # Other/misc
     ['Flash', 'flash'],
@@ -40,7 +39,6 @@ class Visualization < ApplicationRecord
                    uniqueness: { message: "must be unique & that name already exists" }, on: :create
   validates :description, presence: { message: "can't be blank, what is this supposed to do?" }, on: :create
   validates :authors, presence: { message: "can't be blank, put your username if nothing else" }, on: :create
-  # validates :website, presence: { message: "can't be blank" }, on: :create
   validates :embed_url, presence: { message: "can't be blank" }, on: :create, if: :is_embeddable
   validates :source_url, format: { with: %r{\Ahttps?://}, message: 'must start with http:// or https://' }, allow_blank: true
   validate :reject_if_any_html
@@ -48,7 +46,6 @@ class Visualization < ApplicationRecord
   scope :approved, -> { where('approved_at < ?', Time.zone.now) }
   # Open source means the code is somewhere you can read it.
   scope :open_source, -> { where.not(source_url: [nil, '']) }
-  scope :pending, -> { where('approved_at IS NULL OR approved_at > ?', Time.zone.now) }
 
   # Scan the archive once per naming column, excluding the second occurrence
   # when a tag names the same app in both. The outer join retains unused apps.
@@ -79,9 +76,9 @@ class Visualization < ApplicationRecord
   end
 
   def default_image_url(_style) = "/images/defaults/app.svg"
-  # Rails 8 validates attachments directly, so the Paperclip-era :if guards on
-  # image_file_name are gone. Backfilled images are exempt: some predate these
-  # rules and would make otherwise valid records unsaveable.
+
+  # Backfilled images are exempt: some predate these rules and would make
+  # otherwise valid records unsaveable.
   validate :image_is_a_supported_size_and_type, if: -> { image.attached? && image.changed_for_autosave? }
 
   SUPPORTED_IMAGE_TYPES = %w[image/jpeg image/pjpeg image/jpg image/gif image/png image/x-png].freeze
@@ -110,12 +107,10 @@ class Visualization < ApplicationRecord
   # column nobody meant to publish.
   def as_json(opts = {}) = super(opts.merge(only: PUBLIC_ATTRIBUTES))
 
-  # Built from attributes like Tag#to_xml, not from super: Rails 8 dropped
-  # ActiveModel::Serializers::Xml, so ActiveRecord has no to_xml to call. That
-  # is also why /apps/:id.xml was raising before this existed.
+  # Built from attributes like Tag#to_xml: ActiveRecord has no to_xml in Rails 8.
   def to_xml(opts = {}) = attributes.slice(*PUBLIC_ATTRIBUTES).to_xml(opts)
 
-  protected
+  private
 
   def create_notification
     Notification.create(subject: self, verb: 'created', user: user)

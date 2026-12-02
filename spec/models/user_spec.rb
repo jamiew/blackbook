@@ -98,5 +98,26 @@ RSpec.describe User, type: :model do
       user.iphone_uniquekey = ''
       expect(user).to be_valid
     end
+
+    it "prevents claiming another user's device key" do
+      other = FactoryBot.build(:user, iphone_uniquekey: user.iphone_uniquekey)
+      expect(other).not_to be_valid
+      expect(other.errors[:iphone_uniquekey]).to be_present
+    end
+  end
+
+  describe "device pairing" do
+    it "claims the device's unclaimed tags and releases the old key's" do
+      user = FactoryBot.create(:user, iphone_uniquekey: 'OLD-KEY')
+      old_tag = FactoryBot.create(:tag, user: user)
+      new_tag = FactoryBot.create(:tag, user: nil)
+      Tag.where(id: old_tag.id).update_all(gml_uniquekey: 'OLD-KEY') # rubocop:disable Rails/SkipsModelValidations
+      Tag.where(id: new_tag.id).update_all(gml_uniquekey: 'NEW-KEY') # rubocop:disable Rails/SkipsModelValidations
+
+      user.update!(iphone_uniquekey: 'NEW-KEY')
+
+      expect(new_tag.reload.user).to eq(user)
+      expect(old_tag.reload.user).to be_nil
+    end
   end
 end

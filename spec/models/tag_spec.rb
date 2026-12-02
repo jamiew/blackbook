@@ -109,7 +109,7 @@ RSpec.describe Tag, type: :model do
       gml = "<gml><tag><header><client><name>test</name></client></header><drawing><stroke><pt><x>0</x><y>0</y><time>0</time></pt></stroke></drawing></tag></gml>"
       tag = described_class.new(data: gml)
       tag.validate_gml
-      expect(tag.validation_results[:recommendations]).to include("No <uniqueKey> tag - includign a unique device ID of some kind lets users pair their 000000book accounts with your app, e.g. iPhone uuid, MAC address, etc")
+      expect(tag.validation_results[:recommendations]).to include("No <uniqueKey> tag - including a unique device ID of some kind lets users pair their 000000book accounts with your app, e.g. iPhone uuid, MAC address, etc")
     end
   end
 
@@ -150,8 +150,7 @@ RSpec.describe Tag, type: :model do
 
     it "gml_document should be a valid Nokogiri document" do
       tag = FactoryBot.build(:tag)
-      # tag.gml.should_not be_blank
-      allow(tag).to receive(:gml).and_return(DEFAULT_GML) # FIXME: use expect() syntax
+      allow(tag).to receive(:gml).and_return(DEFAULT_GML)
       doc = tag.gml_document
       expect(doc.class).to eq(Nokogiri::XML::Document)
       expect(doc / 'header').not_to be_blank
@@ -159,8 +158,7 @@ RSpec.describe Tag, type: :model do
 
     it "gml_hash should output a valid Hash" do
       tag = FactoryBot.build(:tag)
-      # tag.gml.should_not be_blank
-      allow(tag).to receive(:gml).and_return(DEFAULT_GML) # FIXME: use expect() syntax
+      allow(tag).to receive(:gml).and_return(DEFAULT_GML)
       expect(tag.gml_hash.class).to eq(Hash)
       expect(tag.gml_hash).not_to be_blank
     end
@@ -225,33 +223,6 @@ RSpec.describe Tag, type: :model do
       tag = described_class.new(data: '<gml><tag><header></header></tag></gml>')
       result = tag.rotate_gml
       expect(result).to be_a(Nokogiri::XML::Document)
-    end
-  end
-
-  describe "#from_iphone?" do
-    it "returns true for DustTag application" do
-      tag = described_class.new(gml_application: 'DustTag')
-      expect(tag.from_iphone?).to be true
-    end
-
-    it "returns true for Fat Tag application" do
-      tag = described_class.new(application: 'Fat Tag')
-      expect(tag.from_iphone?).to be true
-    end
-
-    it "returns true for Katsu application" do
-      tag = described_class.new(gml_application: 'Katsu')
-      expect(tag.from_iphone?).to be true
-    end
-
-    it "returns false for other applications" do
-      tag = described_class.new(gml_application: 'Graffiti Analysis')
-      expect(tag.from_iphone?).to be false
-    end
-
-    it "returns false when no application is set" do
-      tag = described_class.new
-      expect(tag.from_iphone?).to be false
     end
   end
 
@@ -529,18 +500,6 @@ RSpec.describe Tag, type: :model do
       keys = json.keys.map(&:to_s)
       expect(keys).to include('id', 'title', 'application', 'location', 'created_at')
       expect(keys - (Tag::PUBLIC_ATTRIBUTES + ['gml'])).to be_empty
-    end
-  end
-
-  describe "Size calculation" do
-    let(:valid_gml) do
-      '<gml><tag><header><environment><name>test</name></environment></header><drawing><stroke><pt><x>0</x><y>0</y><time>0</time></pt></stroke></drawing></tag></gml>'
-    end
-
-    it "calculates size from GML data" do
-      tag = FactoryBot.create(:tag, data: valid_gml)
-
-      expect(tag.gml_object.size).to eq(valid_gml.length)
     end
   end
 

@@ -26,7 +26,6 @@ class VisualizationsController < ApplicationController
   end
 
   def edit
-    @visualization = Visualization.find(params[:id])
     set_page_title "Edit #{@visualization.name}"
   end
 
@@ -51,20 +50,25 @@ class VisualizationsController < ApplicationController
     end
   end
 
-  # Approve/reject an entry
+  def destroy
+    @visualization.destroy!
+    flash[:notice] = "Application deleted"
+    redirect_to visualizations_path
+  end
+
   def approve
-    update_approval_state(@visualization, true)
+    @visualization.update!(approved_at: Time.zone.now, approved_by: current_user.id)
     flash[:notice] = "App was approved!"
     redirect_back_or_default(@visualization)
   end
 
   def unapprove
-    update_approval_state(@visualization, false)
+    @visualization.update!(approved_at: nil, approved_by: nil)
     flash[:notice] = "App was unapproved"
     redirect_back_or_default(@visualization)
   end
 
-  protected
+  private
 
   def get_visualization
     @visualization = Visualization.find(params[:id])
@@ -79,11 +83,13 @@ class VisualizationsController < ApplicationController
     @kinds = Visualization::KINDS.select { |_, value| value.present? && kinds.include?(value) }
     if params[:user_id]
       @user = User.find_by_param(params[:user_id])
+      raise ActiveRecord::RecordNotFound if @user.nil?
+
       which = which.where(user_id: @user.id)
     end
-    @visualizations ||= chipped(which).with_archived_tag_counts.with_attached_image.includes(:user)
-                                      .order(Arel.sql('archived_tag_count DESC'), name: :asc, id: :asc)
-                                      .paginate(page: @page, per_page: @per_page)
+    @visualizations = chipped(which).with_archived_tag_counts.with_attached_image.includes(:user)
+                                    .order(Arel.sql('archived_tag_count DESC'), name: :asc, id: :asc)
+                                    .paginate(page: @page, per_page: @per_page)
     @samples = sample_tags(sample_app_names)
   end
 
@@ -109,17 +115,9 @@ class VisualizationsController < ApplicationController
     end.compact
   end
 
-  def update_approval_state(obj, enabled)
-    obj.approved_at = (enabled ? Time.zone.now : nil)
-    obj.approved_by = (enabled ? current_user.id : nil)
-    obj.save!
-  end
-
   def require_owner
     raise NoPermissionError unless current_user && (@visualization.user == current_user || is_admin?)
   end
-
-  private
 
   def visualization_parameters
     params.fetch(:visualization, {}).permit(:name, :version, :description, :authors, :website, :source_url, :kind,

@@ -17,7 +17,6 @@ module TagsHelper
     set ? "← #{Tag::SETS.fetch(set)}" : '← All data'
   end
 
-  # default a title for a piece of data...
   def tag_title(tag)
     tag.title.presence || "##{tag.id}"
   end
@@ -28,39 +27,28 @@ module TagsHelper
   end
 
   def tag_user_link(tag)
-    if !tag.user.nil?
+    if tag.user
       link_to tag.user.login, user_path(tag.user), class: 'username_link'
     elsif tag.secret_username.present?
-      secret_username_link(tag.secret_username)
+      link_to tag.secret_username, tags_path(user: tag.secret_username), class: 'username_link anon'
     else
       'Anonymous'
     end
-  end
-
-  def secret_username_link(secret_username)
-    link_to secret_username, tags_path(user: secret_username), class: 'username_link anon'
   end
 
   def author_link(author)
     link_to author, tags_path(author:), class: 'author_link'
   end
 
-  def application_link(app_name, _opts = {})
+  def application_link(app_name)
     return "[upload]" if app_name.blank?
 
-    # Strip out the long-ass GA name...
-    # shortname = (opts[:short] == true ? app_name.gsub('Graffiti Analysis ','GrafAnalysis') : app_name)
-    shortname = app_name
-    link_to shortname, tags_path(app: app_name), class: 'application_link anon'
+    link_to app_name, tags_path(app: app_name), class: 'application_link anon'
   end
 
-  def location_link(location, _opts = {})
+  def location_link(location)
     return "NULL" if location.blank?
 
     link_to(location, tags_path(location: location), class: 'location_link')
   end
-
-  # Playback now lives in tags/_player.html.haml and player.js. The Flash
-  # embed that used to be here pointed at a .swf and stopped working when the
-  # plugin was withdrawn in 2020.
 end

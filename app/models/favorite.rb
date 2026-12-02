@@ -14,7 +14,7 @@ class Favorite < ApplicationRecord
 
   scope :tags, -> { where(object_type: 'Tag') }
 
-  protected
+  private
 
   def create_notification
     Notification.create(subject: self, verb: 'created', user: user)

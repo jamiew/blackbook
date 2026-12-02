@@ -35,9 +35,8 @@ class HomeController < ApplicationController
     set_page_title 'About'
   end
 
-  # Ghetto handling for known-bad URLs -- mapping them here as a blackhole
+  # Old URLs clients still request. Answered cheaply with no body.
   def discard
-    logger.warn "Discarding request..."
     head :not_modified
   end
 
@@ -60,8 +59,6 @@ class HomeController < ApplicationController
   end
 
   def default_collection_tag
-    return @tags.first unless @tags.any?
-
-    @tags.to_a.fetch(rand(@tags.length))
+    @tags.to_a.fetch(rand(@tags.length)) if @tags.any?
   end
 end

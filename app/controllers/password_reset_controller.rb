@@ -14,8 +14,7 @@ class PasswordResetController < ApplicationController
     @user = User.find_by(email: params[:email])
     if @user.present?
       @user.deliver_password_reset_instructions!
-      flash[:notice] = "Instructions to reset your password have been emailed to you. " \
-                       "Please check your email."
+      flash[:notice] = "We emailed you a link to reset your password."
       redirect_to root_url
     else
       flash[:error] = "No user was found with that email address"
@@ -38,8 +37,7 @@ class PasswordResetController < ApplicationController
     @user.password_confirmation = credentials[:password_confirmation]
     if @user.save
       flash[:notice] = "Password successfully updated"
-      # Bare `user_path` fills :id from the current request, i.e. the reset
-      # token, so it 404s and leaves the token in browser history.
+      # Not bare `user_path`: it would fill :id with the reset token.
       redirect_to(login_path)
     else
       render action: :edit
@@ -48,16 +46,12 @@ class PasswordResetController < ApplicationController
 
   private
 
-  # Authlogic's perishable_token was a column that never expired. This token is
-  # signed, expires in a day, and is invalidated by a password change.
+  # Signed, expires in a day, and invalidated by a password change.
   def load_user_from_token
     @user = User.find_by_token_for(:password_reset, params[:id])
     return unless @user.nil?
 
-    flash[:notice] = "We're sorry, but we could not locate your account. " \
-                     "If you are having issues try copying and pasting the URL " \
-                     "from your email into your browser or restarting the " \
-                     "reset password process."
+    flash[:notice] = "That reset link is invalid or has expired. Request a new one."
     redirect_to(root_url)
   end
 end

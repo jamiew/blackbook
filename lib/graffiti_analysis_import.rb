@@ -19,9 +19,9 @@ class GraffitiAnalysisImport
 
   Report = Struct.new(:verified, :reused, :created, :updated, :images_attached, :images_kept, :duplicates, :failed,
                       keyword_init: true) do
+    # A command-line report from a Rake task, not application logging.
+    # rubocop:disable-next Rails/Output
     def print
-      # This is a command-line report from a Rake task, not application logging.
-      # rubocop:disable-next Rails/Output
       puts "\n  sources verified:   #{verified}",
            "  existing tags:      #{reused}",
            "  tags created:       #{created}",
@@ -30,9 +30,7 @@ class GraffitiAnalysisImport
            "  existing images:    #{images_kept}",
            "  duplicate matches:  #{duplicates.size}",
            "  errors:             #{failed.size}"
-      # rubocop:disable-next Rails/Output
       duplicates.first(20).each { |message| puts "    duplicate #{message}" }
-      # rubocop:disable-next Rails/Output
       failed.first(20).each { |message| puts "    error     #{message}" }
     end
   end

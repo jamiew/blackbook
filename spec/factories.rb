@@ -1,10 +1,6 @@
 require 'factory_bot'
 
-# FIXME: should not be a constant
-# Deliberately not frozen: TagsController#show strips the uniqueKey with `gsub!`, mutating
-# whatever `Tag#gml` memoized. Freezing this turns that into a FrozenError.
-# rubocop:disable-next Style/MutableConstant
-DEFAULT_GML = "<gml><tag><header><environment><name>rspec</name></client></environment><drawing><stroke><pt><x>0</x><y>0</y><time>0</time></pt></stroke></drawing></tag></gml>"
+DEFAULT_GML = "<gml><tag><header><environment><name>rspec</name></client></environment><drawing><stroke><pt><x>0</x><y>0</y><time>0</time></pt></stroke></drawing></tag></gml>".freeze
 
 FactoryBot.define do
   sequence :login do |i|
@@ -42,7 +38,6 @@ FactoryBot.define do
     application { 'TestApp' }
     gml_application { 'testing_app_maybe' }
     author { 'JDUBS' }
-    # gml_object { association(:gml_object) }
     data { DEFAULT_GML }
   end
 

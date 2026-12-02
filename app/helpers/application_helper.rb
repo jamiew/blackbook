@@ -1,10 +1,6 @@
 module ApplicationHelper
-  # Paperclip returned a URL for record.image(:style) and quietly substituted a
-  # default when nothing was attached. Active Storage raises instead, so the
-  # fallback lives here rather than in every view.
-  #
-  # `style` is a named variant declared on the model, so the geometry stays
-  # with the attachment rather than being repeated at each call site.
+  # The URL of a named variant (declared on the model), or the model's default
+  # picture when nothing is attached.
   def attachment_url(record, name, style)
     attachment = record.public_send(name)
     return default_attachment_url(record, name, style) unless attachment.attached?
@@ -25,11 +21,7 @@ module ApplicationHelper
     end
   end
 
-  # Tempt's tags used to be served from fffff.at rather than attached here, and
-  # the remote URL took precedence. That host stopped serving them, so every one
-  # of his 133 tags rendered as a broken image. The attachment wins now, and the
-  # dead host is not consulted at all: a 500 is worse than the placeholder.
-  # Tag#remote_image is kept as provenance, and as the key the import joins on.
+  # Never Tag#remote_image: that host no longer serves anything.
   def tag_thumbnail_url(tag, style = :medium)
     attachment_url(tag, :image, style)
   end
@@ -94,13 +86,9 @@ module ApplicationHelper
   end
 
   def flash_messages
-    messages = []
-    %w[notice warning error].each do |msg|
-      if flash[msg.to_sym].present?
-        messages << content_tag(:div, html_escape(flash[msg.to_sym]), id: "flash-#{msg}").html_safe
-      end
+    @flash_messages ||= %i[notice warning error].filter_map do |key|
+      content_tag(:div, flash[key], id: "flash-#{key}") if flash[key].present?
     end
-    @flash_messages ||= messages
   end
 
   # `active` names the controllers a section covers; with none given the link
@@ -124,7 +112,7 @@ module ApplicationHelper
   end
 
   def pagination(collection = nil)
-    collection.nil? ? will_paginate : will_paginate(collection)
+    will_paginate(collection)
   end
 
   def timeago(timestamp)

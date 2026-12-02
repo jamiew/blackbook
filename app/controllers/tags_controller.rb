@@ -1,9 +1,7 @@
-require 'English'
-
 class TagsController < ApplicationController
   TAG_ATTRIBUTES = %i[gml gml_file application author description location image existing_application_id].freeze
 
-  # We allow open access to API #create -- no authentication or forgery protection
+  # The upload API is anonymous, so these take no forgery token.
   protect_from_forgery except: %i[show latest random create thumbnail validate]
 
   # The API is anonymous, so the limits are keyed on IP. Reads are generous
@@ -24,8 +22,7 @@ class TagsController < ApplicationController
   before_action :require_owner, only: %i[edit update destroy]
   before_action :convert_app_id_to_app_name, only: %i[update create]
 
-  # Basic caching for :index?page=1 and :show actions
-  after_action :expire_caches, only: %i[update create destroy]
+  after_action :cache_gml_hash, only: :create
 
   def index
     @set = params[:set].presence_in(Tag::SETS.keys - ['featured'])
@@ -72,13 +69,11 @@ class TagsController < ApplicationController
       return
     end
 
-    # We only need these instance variables when rendering HTML (aka ghetto interlok)
-    if ['html', nil].include?(params[:format])
+    if html_format?
       prepare_browse_context
       load_browse_neighbours
     end
 
-    # Freak out if GML data is missing; this really isn't ever supposed to happen
     raise MissingDataError if @tag.gml.blank?
 
     @tag.count_view! if loading_the_tag?
@@ -87,8 +82,6 @@ class TagsController < ApplicationController
       wants.html  { render }
       wants.gml   { render xml: @tag.public_gml(iphone_rotate: params[:iphone_rotate]) }
       wants.xml   { render xml: @tag.to_xml(dasherize: false, skip_types: true) }
-      # CORS headers used to be set by hand here, and only here. Rack::Cors now
-      # covers every API format and answers the preflight. See config/initializers/cors.rb.
       # ?preview=1 is the grid's cut-down payload and ?player=1 is what the
       # page inlines for its own player. See Tag#preview_data and #player_data.
       wants.json do
@@ -104,24 +97,18 @@ class TagsController < ApplicationController
     end
   end
 
-  # Quick accessor to grab the latest tag -- great for running installations with the freshest GML
-  # Hand off to :show except for HTML, which should redirect -- keep permalinks happy
+  # The newest tag, for installations that want the freshest GML. HTML
+  # redirects to the permalink; API formats are served in place.
   def latest
     @tag = Tag.order(created_at: :desc).first
-    redirect_to(tag_path(@tag), status: :found) and return if [nil, 'html'].include?(params[:format])
-
-    show
+    html_format? ? redirect_to(tag_path(@tag), status: :found) : show
   end
 
-  # Just a random tag -- redirect to canonical for HTML, but otherwise don't bother (API)
   def random
     @tag = Tag.random
-    redirect_to(tag_path(@tag), status: :found) and return if [nil, 'html'].include?(params[:format])
-
-    show
+    html_format? ? redirect_to(tag_path(@tag), status: :found) : show
   end
 
-  # Create/edit tags
   def new
     set_page_title 'Upload a Graffiti Markup Language (GML) file'
     @tag = Tag.new
@@ -129,30 +116,21 @@ class TagsController < ApplicationController
 
   def edit
     set_page_title "Edit tag ##{@tag.id}"
-    render action: 'new'
   end
 
-  # Calls either create_from_form (on-site, more strict) or create_from_api (less strict)
+  # The site's form sends params[:tag]; apps send a bare params[:gml].
   def create
-    if params.blank?
-      logger.warn "no params"
-      raise "No params!"
-    end
+    # DustTag checks it can reach the server this way.
+    return head(:ok) if params[:check] == 'connected'
 
-    if params[:check] == 'connected' # DustTag weirdness?
-      head :ok
-      return
-    end
-
-    if params[:tag].present? # sent by the form
+    if params[:tag].present?
       create_from_form
-    elsif params[:gml].present? # sent from an app!
+    elsif params[:gml].present?
       create_from_api
     else
-      # Otherwise error out, without displaying any sensitive or internal params
       error_text = "Error, could not create tag from your parameters: #{clean_params.inspect}"
       logger.warn error_text
-      render plain: error_text, status: :unprocessable_content # Unprocessable Entity
+      render plain: error_text, status: :unprocessable_content
     end
   end
 
@@ -175,20 +153,19 @@ class TagsController < ApplicationController
     redirect_back_or_to(root_path)
   end
 
-  # Upload an image for a tag if one doesn't already exist (for GMLImageRenderer)
+  # GMLImageRenderer posts a rendered image for a tag that has none.
   def thumbnail
     render plain: 'thumbnail already exists', status: :conflict and return if @tag.image.attached?
 
     @tag.image = params[:image]
     @tag.save!
-    # Images posted here are drawn from the GML by GMLImageRenderer, not
-    # captured by the app that made the tag. Recording which is which lets the
-    # page say so, rather than passing a reconstruction off as an original.
+    # Marked so the page can say the picture is a reconstruction, not an
+    # original capture.
     @tag.image.blob.update!(metadata: @tag.image.blob.metadata.merge(generated: true))
     render plain: "OK", status: :ok, layout: false
-  rescue StandardError
-    logger.error $ERROR_INFO
-    render plain: "Error: #{$ERROR_INFO}", status: :internal_server_error
+  rescue StandardError => e
+    logger.error e
+    render plain: "Error: #{e}", status: :internal_server_error
   end
 
   # Interactive GML Syntax Validator
@@ -213,14 +190,17 @@ class TagsController < ApplicationController
       wants.html { render 'validator' }
       joined_hash = @tag.validation_results.transform_values { |v| v.join(";\n") }
       wants.xml   { render xml: joined_hash.to_xml(dasherize: false, skip_types: true) }
-      # callback: belongs on render, not on to_json, which ignores it. Passing it
-      # to to_json is why JSONP silently returned plain JSON here for years.
+      # callback: belongs on render; to_json ignores it.
       wants.json  { render json: @tag.validation_results, callback: jsonp_callback }
       wants.text  { render plain: validation_results_text }
     end
   end
 
-  protected
+  private
+
+  def html_format?
+    [nil, 'html'].include?(params[:format])
+  end
 
   def get_tag
     @tag = Tag.find(params[:id])
@@ -230,10 +210,9 @@ class TagsController < ApplicationController
     raise NoPermissionError unless current_user && @tag && (@tag.user == current_user || is_admin?)
   end
 
-  # Create a tag uploaded w/o a user or authentication, via the ghetto-API
-  # this is currently used for tempt from the Eyewriter, but will be expanded...
+  # An anonymous upload from an app, through the public API.
   def create_from_api
-    opts = {
+    @tag = Tag.new(
       gml: params[:gml],
       ip: request.remote_ip,
       location: params[:location],
@@ -241,50 +220,38 @@ class TagsController < ApplicationController
       remote_secret: params[:secret],
       gml_uniquekey: params[:uniquekey],
       image: params[:image]
-    }
-
-    # Merge opts & params to let people attempt to add whatever...
-    @tag = Tag.new(opts)
+    )
     if @tag.save
-      if params[:redirect] && %w[true 1].include?(params[:redirect].to_s)
-        redirect_to(@tag, status: :found) and return
+      if %w[true 1].include?(params[:redirect].to_s)
+        redirect_to(@tag, status: :found)
       elsif params[:redirect_back].present? && request.referer.present?
-        redirect_to(request.referer, allow_other_host: true) and return
+        redirect_to(request.referer, allow_other_host: true)
       elsif params[:redirect_to].present?
-        redirect_to(params[:redirect_to], allow_other_host: true) and return
+        redirect_to(params[:redirect_to], allow_other_host: true)
       else
-        render plain: @tag.id, status: :ok # OK
+        render plain: @tag.id, status: :ok
       end
     else
-      logger.error "Could not create tag from API... Tag: #{@tag.errors.full_messages.inspect}\nGMLObject#{@tag.gml_object.inspect}"
-      render plain: "ERROR: #{@tag.errors.inspect}", status: :unprocessable_content # Unprocessable Entity
+      logger.error "Could not create tag from API: #{@tag.errors.full_messages.inspect}"
+      render plain: "ERROR: #{@tag.errors.inspect}", status: :unprocessable_content
     end
   end
 
-  # construct & save a tag submitted manually, through the website
-  # We do some strange field expansion right now that could be moved into filters or model accessors
+  # An upload through the site's form, owned by whoever is logged in.
   def create_from_form
-    # Read the GML uploaded gml file and dump it into the GML field
-    # GML file overrides anything in the textarea -- that was probably accidental input
+    # An uploaded file wins over the textarea, which was probably accidental input.
     file = params[:tag][:gml_file]
     params[:tag][:gml] = file.read if file
 
-    # Build object with permitted params. The owner is assigned off the session, never
-    # mass-assigned: `permit` drops non-scalars, so a User in params silently vanished.
+    # The owner comes from the session, never from params.
     @tag = Tag.new(tag_parameters)
     @tag.user = current_user
-
-    # GML data of some kind is required -- catching this ourselves due to GmlObject complexity...
-    # Allowing screenshot-only's for now... delete later.
-    # if params[:tag].blank? || params[:tag][:gml].blank?
-    #   raise "bad GML data"
-
     @tag.save!
     flash[:notice] = "Tag created"
     redirect_to tag_path(@tag)
-  rescue StandardError
-    flash[:error] = "Error saving your tag! #{$ERROR_INFO}"
-    render action: 'new', status: :unprocessable_content # Unprocessable entity
+  rescue StandardError => e
+    flash[:error] = "Error saving your tag! #{e}"
+    render action: 'new', status: :unprocessable_content
   end
 
   # The chips on /data combine with the active search context.
@@ -309,40 +276,24 @@ class TagsController < ApplicationController
     params[:format].blank? || params[:format] == 'gml' || (params[:format] == 'json' && params[:player].present?)
   end
 
+  # The form's application dropdown sends an id; tags store the app's name.
   def convert_app_id_to_app_name
-    # Sub in an existing application if specified...
     return unless params[:tag] && params[:tag][:existing_application_id] && params[:tag][:application].blank?
 
-    app = begin
-      Visualization.find(params[:tag][:existing_application_id])
-    rescue StandardError
-      nil
-    end
-    params[:tag][:application] = app.name if app.present?
+    app = Visualization.find_by(id: params[:tag][:existing_application_id])
+    params[:tag][:application] = app.name if app
   end
 
-  def expire_caches
-    formats = [nil, 'json', 'gml', 'xml', 'rss', 'txt']
-
-    # Tags#show
-    if @tag && !@tag.new_record?
-      formats.each { |format| expire_fragment(controller: 'tags', action: 'show', id: @tag.id, format: format) }
-      # Write-through(ish) object caching of the raw GML
-      Rails.cache.write(@tag.gml_hash_cache_key, @tag.convert_gml_to_hash)
-    end
-
-    # Tags#index
-    formats.each { |format| expire_fragment(controller: 'tags', action: 'index', format: format) }
-
-    # Home#index -- FIXME which of these is correct?!
-    expire_fragment(controller: 'home', action: 'index')
-    expire_fragment('home/index')
+  # A new tag can reuse a deleted tag's id, so overwrite any parse cached under it.
+  def cache_gml_hash
+    Rails.cache.write(@tag.gml_hash_cache_key, @tag.convert_gml_to_hash) if @tag&.persisted?
   end
-
-  private
 
   def collection_browse_context
-    context = { set: @set }
+    with_pagination({ set: @set })
+  end
+
+  def with_pagination(context)
     page, per_page = pagination_params(per_page: 15)
     context[:page] = page if page > 1
     context[:per_page] = per_page if params[:per_page].present?
@@ -426,10 +377,7 @@ class TagsController < ApplicationController
     context[:from] = 'device' if permitted[:from] == 'device'
     context[:who] = permitted[:who] if %w[claimed anon].include?(permitted[:who])
     context[:year] = permitted[:year].to_i if permitted[:year].to_i > 2000
-    page, per_page = pagination_params(per_page: 15)
-    context[:page] = page if page > 1
-    context[:per_page] = per_page if params[:per_page].present?
-    context
+    with_pagination(context)
   end
 
   def set_search_context(context)
@@ -505,7 +453,7 @@ class TagsController < ApplicationController
   end
 
   def validation_results_text
-    @tag.validation_results.map { |k, v| "#{k}=#{v.join(',') || 'none'}" }.join("\n")
+    @tag.validation_results.map { |k, v| "#{k}=#{v.join(',')}" }.join("\n")
   end
 
   # The validator accepts a bare ?gml= with no :tag key at all

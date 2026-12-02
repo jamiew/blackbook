@@ -1,5 +1,4 @@
 Rails.application.routes.draw do
-
   # The proxy will not send traffic to a container that fails this, so a broken
   # boot stops at the proxy instead of reaching anyone.
   get '/up', to: 'rails/health#show', as: :rails_health_check
@@ -11,18 +10,17 @@ Rails.application.routes.draw do
   post '/rails/active_storage/direct_uploads', to: not_found
   put '/rails/active_storage/disk/:encoded_token', to: not_found
 
-  # Old/bad URLs to send to /dev/null
-  # TODO handle inside nginx or similar instead! Yeesh
+  # Junk URLs old clients still request.
   get '/temp.png', controller: 'home', action: 'discard', as: 'discard_temp_png'
   get '/data/temp.png', controller: 'home', action: 'discard', as: 'discard_data_temp_png'
   get '/tags/temp.png', controller: 'home', action: 'discard', as: 'discard_tags_temp_png'
 
-  # Existing accounts can log in; account creation remains disabled.
+  # Existing accounts can log in; signups are closed.
   resources :users, only: [:index, :show] do
     resources :tags
   end
-  resource  :user_session
-  resources :password_reset
+  resource  :user_session, only: [:new, :create, :destroy]
+  resources :password_reset, only: [:new, :create, :edit, :update]
   get '/login', controller: 'user_sessions', action: 'new', as: 'login'
   get '/logout', controller: 'user_sessions', action: 'destroy', as: 'logout'
   get '/forgot_password', controller: 'password_reset', action: 'new', as: 'forgot_password'
@@ -55,9 +53,8 @@ Rails.application.routes.draw do
       get :validate
     end
   end
-  post '/tags' => 'tags#create' # backwards-compatibility
+  post '/tags' => 'tags#create' # the upload API's original address
 
-  # TODO can these be inside the :tags resource declaration but maintain the /shorturls?
   get '/latest', controller: 'tags', action: 'latest', as: 'latest_tag'
   get '/random', controller: 'tags', action: 'random', as: 'random_tag'
 
@@ -72,7 +69,6 @@ Rails.application.routes.draw do
     end
   end
 
-  # Favorites index (user's favorites list)
   resources :favorites, only: [:index]
 
   get '/activity' => 'home#activity', as: 'activity'

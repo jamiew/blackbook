@@ -66,9 +66,10 @@ class User < ApplicationRecord
                     uniqueness: { message: "is already taken by another user; try a different one." }, on: :create
   validates :email, presence: { message: "can't be blank" },
                     uniqueness: { message: "already exists in our system; an email address can only be used once." }, on: :create
-  validates :iphone_uniquekey, uniqueness: { message: "has already been claimed by another user! If you believe this is an error email the admins => info@000000book.com" }, on: :save, unless: lambda {
-    iphone_uniquekey.blank?
-  }
+  # Checked only on change, so an account that already shares a key with
+  # another can still save its other settings.
+  validates :iphone_uniquekey, uniqueness: { message: "has already been claimed by another user! If you believe this is an error email the admins => info@000000book.com" },
+                               allow_blank: true, if: :iphone_uniquekey_changed?
 
   has_one_attached :photo do |attachable|
     attachable.variant :medium, resize_to_limit: [300, 300]
@@ -95,29 +96,23 @@ class User < ApplicationRecord
     UserMailer.password_reset_instructions(self).deliver_now
   end
 
-  # Unclaimed tags matching this user's uniqueKey
+  # Unclaimed tags from this user's device.
   def matching_device_tags
-    @matching_device_tags ||= Tag.unclaimed.where(gml_uniquekey: iphone_uniquekey)
+    Tag.unclaimed.where(gml_uniquekey: iphone_uniquekey)
   end
 
-  protected
+  private
 
   def create_notification
     Notification.create(subject: self, verb: 'created', user: self)
   end
 
-  # Claim some tags if our user iphone_uniquekey changed
+  # A new device key claims that device's unclaimed tags and releases the
+  # tags this user claimed through the old key.
   def activate_device_pairing
-    return unless iphone_uniquekey_changed? && iphone_uniquekey.present?
+    return unless saved_change_to_iphone_uniquekey? && iphone_uniquekey.present?
 
-    # Associate new tags
-    new_tags = matching_device_tags
-    new_tags.update_all(user_id: id)
-
-    # Disassociate old tags (only 1 at a time!)
-    old_tags = Tag.claimed.where(gml_uniquekey: iphone_uniquekey_was)
-    old_tags.update_all(user_id: nil)
-
-    true # ??
+    matching_device_tags.update_all(user_id: id)
+    tags.claimed.where(gml_uniquekey: iphone_uniquekey_before_last_save).update_all(user_id: nil)
   end
 end

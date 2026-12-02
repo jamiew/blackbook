@@ -4,7 +4,6 @@ class Notification < ApplicationRecord
   SUBJECT_TYPES = %w[Tag User Visualization Favorite].freeze
 
   scope :displayable, -> { where(subject_type: SUBJECT_TYPES) }
-  scope :latest, -> { order(created_at: :desc).limit(20) }
 
   validates :subject_id, presence: { message: "can't be blank" }, on: :create
   validates :subject_type, presence: { message: "can't be blank" }, on: :create

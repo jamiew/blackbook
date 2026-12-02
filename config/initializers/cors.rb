@@ -1,11 +1,8 @@
 # Cross-origin access to the public API.
 #
-# Middleware rather than headers set in an action, for three reasons: it covers
-# .gml and .xml as well as .json, it answers the OPTIONS preflight without
-# needing a route for it, and at position 0 it runs before the beta basic-auth
-# gate in ApplicationController. Before this existed the only way to read our
-# data from a browser was JSONP, which is why the site's own canvas player still
-# injects a <script> tag.
+# Middleware rather than headers set in an action, because it covers .gml and
+# .xml as well as .json, answers the OPTIONS preflight without a route, and at
+# position 0 runs before the beta basic-auth gate in ApplicationController.
 #
 # POST is allowed deliberately. CORS is not a write control: an HTML form on any
 # origin can already POST /data today, and refusing it here would only stop a
