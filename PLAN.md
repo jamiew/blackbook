@@ -16,7 +16,9 @@ app cards, in the recorder.
 - Dependencies: Ruby 4.0.10, JSON 3 and current gems. The Gemfile lists only
   the Rails frameworks in use, so Action Cable, Mailbox and Text (and their
   websocket gems) are gone; Active Storage's upload endpoints are closed.
-  Authlogic is test-only. Signup has no create route, so invisible_captcha went.
+  Responders, Authlogic and invisible_captcha are gone too; the legacy scrypt
+  spec uses a hash Authlogic recorded. The dead signup page and its mailer,
+  the broken `gml_objects` tasks and the finished TEMPT1 importer are removed.
 - Cleanup: checks no longer edit files, formatting uses safe corrections, and
   setup no longer runs migrations or clears logs. API docs describe current
   behavior; internal deployment and operations runbooks are not published.

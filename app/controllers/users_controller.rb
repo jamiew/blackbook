@@ -1,7 +1,7 @@
+# Signups are closed: accounts are shown and edited here, never created.
 class UsersController < ApplicationController
-  before_action :require_no_user, only: %i[new create]
-  before_action :require_user, only: %i[edit change_password update]
-  before_action :set_user_from_current_user, only: %i[edit change_password update]
+  before_action :require_user, only: %i[edit update]
+  before_action :set_user_from_current_user, only: %i[edit update]
 
   # Show all users
   def index
@@ -35,26 +35,8 @@ class UsersController < ApplicationController
     end
   end
 
-  def new
-    set_page_title 'Create an account'
-    @user = User.new
-  end
-
   def edit
     set_page_title "Settings"
-  end
-
-  def create
-    user_params = user_parameters
-    user_params[:password_confirmation] = user_params[:password] if user_params
-    @user = User.new(user_params)
-    if @user.save
-      flash[:notice] = "Account registered!"
-      UserMailer.signup_notification(@user).deliver_now
-      redirect_back_or_default(user_path(@user))
-    else
-      render action: :new
-    end
   end
 
   def update

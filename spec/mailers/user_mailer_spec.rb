@@ -10,11 +10,4 @@ RSpec.describe UserMailer, type: :mailer do
       expect(resp.body).to include('/password_reset/')
     end
   end
-
-  describe 'signup_notification' do
-    it 'welcomes the new user' do
-      resp = described_class.signup_notification(user)
-      expect(resp.body).to include('Welcome to Blackbook')
-    end
-  end
 end

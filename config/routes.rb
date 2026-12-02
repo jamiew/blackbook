@@ -23,7 +23,6 @@ Rails.application.routes.draw do
   end
   resource  :user_session
   resources :password_reset
-  get '/signup', controller: 'users', action: 'new', as: 'signup'
   get '/login', controller: 'user_sessions', action: 'new', as: 'login'
   get '/logout', controller: 'user_sessions', action: 'destroy', as: 'logout'
   get '/forgot_password', controller: 'password_reset', action: 'new', as: 'forgot_password'
