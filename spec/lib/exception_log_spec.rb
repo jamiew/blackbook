@@ -19,8 +19,9 @@ RSpec.describe ExceptionLog do
       'action_dispatch.request.parameters' => { 'password' => 'hunter2' }
     )
     controller = Struct.new(:request).new(request)
-    described_class.new(path).report(raised(RangeError.new('invalid offset')), handled: false, severity: :error,
-                                     context: { controller: }, source: 'application.action_dispatch')
+    error = raised(RangeError.new('invalid offset'))
+    described_class.new(path).report(error, handled: false, severity: :error, context: { controller: },
+                                            source: 'application.action_dispatch')
     entry = JSON.parse(File.read(path).lines.last)
     expect(entry).to include('class' => 'RangeError', 'message' => 'invalid offset', 'method' => 'POST',
                              'url' => 'http://test.host/session', 'request_id' => 'abc-123',
