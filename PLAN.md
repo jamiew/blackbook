@@ -85,6 +85,8 @@ app cards, in the recorder.
   otherwise readable pages into 500s.
 - A final image whose filename has an apostrophe no longer breaks its tag
   page's link-preview card.
+- Every unhandled exception is appended to `log/exceptions.log` as one JSON
+  line with its request, so none are lost to email throttling or log rollover.
 - Repeated exceptions email on the first and tenth occurrence per hour, per app
   process, not on every failing request.
 - Graffiti Analysis: Evan Roth's official 36-artist tag gallery has a
