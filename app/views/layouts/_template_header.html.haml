@@ -3,7 +3,7 @@
 - description = content_for(:description).presence || SeoHelper::SITE_DESCRIPTION
 -# A later page of a list is a page of its own, so it is its own canonical.
 - canonical = @canonical_url.presence || "#{request.base_url}#{request.path}#{"?page=#{@page.to_i}" if @page.to_i > 1}"
-- card = URI.join(request.base_url, content_for(:og_image).presence || '/images/social-card.jpg').to_s
+- card = og_image_url || URI.join(request.base_url, '/images/social-card.jpg').to_s
 - card_alt = content_for(:og_image_alt).presence || 'A graffiti tag drawn at marker weight with its skeleton and readouts over it'
 - card_size = content_for(:og_image).blank? ? '1200x630' : content_for(:og_image_size).presence
 %head

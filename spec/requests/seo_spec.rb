@@ -51,6 +51,15 @@ RSpec.describe 'search, social and agents' do
     expect(response.body).to include(%(content="http://www.example.com/data/#{tag.id}/card.png" property="og:image"))
   end
 
+  it "previews a tag whose final image's filename has an apostrophe" do
+    @tag.image.attach(io: StringIO.new('x'), filename: "SMIL'BAD-O.D'O.png", content_type: 'image/png')
+    get "/data/#{@tag.id}"
+    expect(response).to have_http_status(:ok)
+    card = response.body[/content="([^"]+)" property="og:image"/, 1]
+    expect(CGI.unescapeHTML(card)).to end_with("/SMIL'BAD-O.D'O.png")
+    expect(structured('VisualArtwork')['image']).to end_with("/SMIL'BAD-O.D'O.png")
+  end
+
   it 'has no card to draw for a tag without points' do
     empty = FactoryBot.create(:tag, data: '<gml><tag><drawing></drawing></tag></gml>')
     get "/data/#{empty.id}/card.png"

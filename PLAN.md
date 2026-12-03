@@ -83,6 +83,8 @@ app cards, in the recorder.
 - Unsupported front-page formats return 406 instead of raising a 500.
 - Malformed legacy GML metadata and hostile pagination values no longer turn
   otherwise readable pages into 500s.
+- A final image whose filename has an apostrophe no longer breaks its tag
+  page's link-preview card.
 - Repeated exceptions email on the first and tenth occurrence per hour, per app
   process, not on every failing request.
 - Graffiti Analysis: Evan Roth's official 36-artist tag gallery has a

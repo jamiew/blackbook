@@ -42,7 +42,7 @@ module TagSeoHelper
   end
 
   def tag_structured_data(tag, description, set: nil)
-    still = content_for(:og_image).presence && absolute_url(content_for(:og_image))
+    still = og_image_url
     url = tag_url(tag)
     {
       '@context' => 'https://schema.org', '@type' => 'VisualArtwork', '@id' => "#{url}#tag",

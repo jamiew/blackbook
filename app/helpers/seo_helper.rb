@@ -49,6 +49,14 @@ module SeoHelper
     content_for :og_image_alt, alt
   end
 
+  # The page's own card as an absolute URL, or nil. content_for stores
+  # HTML-escaped text, so an apostrophe in an upload's filename reads back
+  # as &#39;, which is not a URL.
+  def og_image_url
+    path = content_for(:og_image).presence
+    path && absolute_url(CGI.unescapeHTML(path))
+  end
+
   # [name, url] pairs from below the home page down to this one.
   def breadcrumb_structured_data(*crumbs)
     {
