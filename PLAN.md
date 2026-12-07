@@ -41,6 +41,9 @@ app cards, in the recorder.
 - Upload API answers plain-HTTP posts again: Fat Tag posts to `http://` and
   never followed the HTTPS redirect, so uploads were lost from the Megatron
   move until Dec 7. ImageMagick warnings no longer reach the logs.
+- Log cleanup: Favorite is a form so crawlers stop GETting it (half of all
+  404s), the 2009 logo old pages embed is back, and `?has=still` tag pages
+  dropped from ~1s of database time to ~7ms with a join-order hint.
 - Search and social: descriptions, canonical, cards, `sitemap.xml`, skip link,
   JSON-LD for the site, archive, tags, apps and docs, docs as markdown, a web
   manifest, and a request spec over all of it.
