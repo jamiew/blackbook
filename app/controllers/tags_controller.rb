@@ -314,13 +314,15 @@ class TagsController < ApplicationController
 
   # A deep OFFSET over tags.* makes MySQL sort the whole table, ~350ms by page
   # 4000. Paging over ids walks the created_at index instead (~20ms), then
-  # loads just that page.
+  # loads just that page. Filtered totals cost ~300ms to count and only feed
+  # the pager, so they are cached for a few minutes.
   def paginate_archive
     scope = archive_index_scope
     WillPaginate::Collection.create(@page, @per_page) do |pager|
       ids = scope.limit(pager.per_page).offset(pager.offset).pluck(:id)
       pager.replace(with_index_includes(Tag.where(id: ids)).in_order_of(:id, ids).to_a)
-      pager.total_entries ||= scope.count
+      pager.total_entries ||= Rails.cache.fetch(['tags/count', Digest::SHA256.hexdigest(scope.to_sql)],
+                                                expires_in: 10.minutes) { scope.count }
     end
   end
 
