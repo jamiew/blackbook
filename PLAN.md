@@ -38,6 +38,9 @@ app cards, in the recorder.
 - Apps: `source_url`, chips, archive-use ranking and real artwork before
   live-tag fallbacks.
 - Upload: capture apps, a GML recorder, form and API.
+- Upload API answers plain-HTTP posts again: Fat Tag posts to `http://` and
+  never followed the HTTPS redirect, so uploads were lost from the Megatron
+  move until Dec 7. ImageMagick warnings no longer reach the logs.
 - Search and social: descriptions, canonical, cards, `sitemap.xml`, skip link,
   JSON-LD for the site, archive, tags, apps and docs, docs as markdown, a web
   manifest, and a request spec over all of it.

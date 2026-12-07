@@ -13,11 +13,20 @@ Rails.application.configure do
 
   config.force_ssl = true
 
-  # The health check is the one thing that must answer over plain HTTP. The
-  # proxy polls it on the container directly, without X-Forwarded-Proto, so
-  # force_ssl would send it a 301 and it would judge every container unhealthy.
-  # Nothing would ever finish deploying.
-  config.ssl_options = { redirect: { exclude: ->(request) { request.path == '/up' } } }
+  # Two things must answer over plain HTTP:
+  # - The health check. The proxy polls it on the container directly, without
+  #   X-Forwarded-Proto, so a redirect would mark every container unhealthy and
+  #   no deploy would finish.
+  # - The upload API. Phone apps such as Fat Tag post to http:// and do not
+  #   follow a redirect, so their tags would be silently lost.
+  http_writes = %r{\A/(?:tags|data|validate|data/\d+/thumbnail)(?:\.\w+)?\z}
+  config.ssl_options = {
+    redirect: {
+      exclude: lambda { |request|
+        request.path == '/up' || ((request.post? || request.put?) && request.path.match?(http_writes))
+      }
+    }
+  }
 
   config.log_level = :info
 
