@@ -258,7 +258,12 @@ class TagsController < ApplicationController
   def filters
     context = @browse_context
     scope = Tag.all
-    scope = scope.joins(:image_attachment) if context[:has] == 'still'
+    if context[:has] == 'still'
+      # Nearly every tag has an image, so MySQL would rather read all the
+      # attachments and sort them, ~300ms a page. Walking tags in date order
+      # and stopping at the limit takes under 1ms.
+      scope = scope.joins(:image_attachment).optimizer_hints('JOIN_ORDER(tags, active_storage_attachments)')
+    end
     scope = scope.from_device if context[:from] == 'device'
     scope = scope.where.not(user_id: nil) if context[:who] == 'claimed'
     scope = scope.where(user_id: nil) if context[:who] == 'anon'
