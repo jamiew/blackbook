@@ -45,5 +45,6 @@
   - if tag.image.attached?
     = link_to 'Open image', url_for(tag.image), target: '_blank', rel: 'noopener', class: 'button'
   - on = current_user && tag.favorited_by?(current_user)
-  = link_to (on ? '★ Favorited' : '☆ Favorite'), tag_favorites_path(tag), method: :post, class: 'button'
+  -# A form, not a link: crawlers follow a link's href as a GET.
+  = button_to (on ? '★ Favorited' : '☆ Favorite'), tag_favorites_path(tag), class: 'button'
   = link_to 'What is GML?', docs_path, class: 'button'

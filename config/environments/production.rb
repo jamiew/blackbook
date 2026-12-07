@@ -29,6 +29,8 @@ Rails.application.configure do
   }
 
   config.log_level = :info
+  # The proxy checks /up about once a second.
+  config.silence_healthcheck_path = '/up'
 
   # In a container the log has to go to stdout, or it is lost with the
   # container. The deploy sets this.

@@ -47,6 +47,8 @@ Disallow: /data.rss?
 Allow: /data?page=
 # The validator re-checks a tag you can already fetch as .gml.
 Disallow: /data/*/validate
+# Favoriting is a button; old crawls still hold its address as a link.
+Disallow: /data/*/favorites
 
 # An index of files listing every tag, the pages, apps and writers.
 Sitemap: https://000000book.com/sitemap.xml

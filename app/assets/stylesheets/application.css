@@ -224,6 +224,10 @@ textarea:focus-visible,
   cursor: pointer;
   transition: background-color 120ms, color 120ms, border-color 120ms;
 }
+/* button_to wraps its button in a form. Let the button sit in the row like a
+   link, and keep the plain look over the filled submit style below. */
+.button_to { display: contents; }
+.button_to .button { background: transparent; color: var(--ink); border-color: var(--line-bright); line-height: inherit; }
 .button:hover { background: var(--accent); border-color: var(--accent); color: #000; }
 
 .button--danger:hover { background: var(--warn); border-color: var(--warn); color: #000; }
