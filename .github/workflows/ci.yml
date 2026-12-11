@@ -77,16 +77,8 @@ jobs:
     concurrency:
       group: deploy-megatron
       cancel-in-progress: false
-    permissions:
-      contents: read
-      id-token: write # Tailscale signs the runner in with GitHub's OIDC token; no stored Tailscale secret
+    permissions: {}
     steps:
-      - uses: tailscale/github-action@v4
-        with:
-          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
-          audience: ${{ vars.TS_AUDIENCE }}
-          tags: tag:ci
-          ping: 100.110.124.49
       # The key can only run `deploy <sha>` for this app (megatron's mega-ci).
       - name: Deploy
         env:
@@ -95,5 +87,5 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/megatron
           chmod 600 ~/.ssh/megatron
-          echo '100.110.124.49 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOwOjKtgBgcsASk3ZUM0OgV6HCMYCUw0wJIduwnM1X5s' > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/megatron -o IdentitiesOnly=yes -o ConnectTimeout=30 ci@100.110.124.49 deploy "$GITHUB_SHA"
+          echo 'megatron.jamiedubs.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOwOjKtgBgcsASk3ZUM0OgV6HCMYCUw0wJIduwnM1X5s' > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/megatron -o IdentitiesOnly=yes -o ConnectTimeout=30 ci@megatron.jamiedubs.com deploy "$GITHUB_SHA"
