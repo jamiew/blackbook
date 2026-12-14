@@ -16,6 +16,12 @@ RSpec.describe GmlFingerprint do
     expect(described_class.call(changed)).to eq(described_class.call(gml))
   end
 
+  it 'ignores incomplete points and differences in decimal notation' do
+    equivalent = gml.sub('<x>0.1</x>', '<x>0.100000</x>')
+                    .sub('</stroke>', '<pt><x>bad</x><y>1</y></pt><pt><y>1</y></pt></stroke>')
+    expect(described_class.call(equivalent)).to eq(described_class.call(gml))
+  end
+
   it 'separates drawings that differ' do
     moved = gml.sub('<x>0.3</x>', '<x>0.9</x>')
     expect(described_class.call(moved)).not_to eq(described_class.call(gml))

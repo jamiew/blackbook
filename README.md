@@ -32,31 +32,11 @@ Seeds need an existing user and do not create tags or import the archive.
 clearing logs. `bin/check` runs lint and tests without editing files.
 Use `bin/format [files]` separately for safe RuboCop corrections.
 
-## What is where
+## The player
 
-- `public/canvasplayer/<version>/` is [canvasplayer](https://github.com/jamiew/canvasplayer),
-  byte for byte. `SOURCE` there says how to update. It lives outside the asset
-  pipeline because Propshaft's fingerprints would break the modules' relative
-  imports.
-- `app/assets/javascripts/player.js`, `gml_thumbnails.js` and `recorder.js` are
-  this app's own player code: the tag page, the live grid cells and the
-  recorder on `/upload`.
-- `data/<id>.gml` is each tag's file, read and written by `GmlObject`. Images
-  are Active Storage on local disk.
-- `docs/` is the API and GML documentation, served at
-  [/docs](https://000000book.com/docs) and indexed by
-  [/llms.txt](https://000000book.com/llms.txt). `/api` redirects to `/docs/api`;
-  `/openapi.yaml` describes the API.
-
-## Pages
-
-- `/` plays a tag beside a curated grid, with labels and controls kept quiet.
-  Click a cell, press ← →, or let it run like a slideshow. `/data` is the
-  searchable grid with a display-mode dropdown.
-- `/data/:id` is one tag with a filmstrip of its neighbours. Controls opens the
-  pane: looks, live or still, ink mode, effects, data layers.
-- `/apps` shows each app's artwork, falling back to a live tag or shared
-  GML image. `/upload` explains how to make a tag and lets you draw one.
+Keep [canvasplayer](https://github.com/jamiew/canvasplayer) outside the asset
+pipeline. Fingerprinting breaks its relative imports. See `SOURCE` in the
+vendored version for update instructions.
 
 ## API
 
