@@ -5,6 +5,7 @@
 .bundle
 .env
 .kamal/
+.wrangler/
 coverage
 data
 data2
