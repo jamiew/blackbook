@@ -15,6 +15,7 @@
   %h2= @set_title
   %span.meta= pluralize(number_with_delimiter(@tags.total_entries), 'tag')
   = render 'tags/collection_info', set: @set, description: @set_description
+  = render 'tags/display_switch'
 
 - if @tags.empty?
   %p.page__lede No featured tags.

@@ -652,7 +652,24 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 .collection-head { position: relative; display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
 .collection-head h1, .collection-head h2 { font-size: 1.2rem; }
 .collection-info { color: var(--dim); }
-.collection-info summary { cursor: pointer; width: fit-content; min-height: 44px; display: list-item; align-content: center; font-family: var(--mono); font-size: var(--meta-size); }
+.collection-info summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.collection-info summary::-webkit-details-marker { display: none; }
+.collection-info summary:hover, .collection-info[open] summary { color: var(--ink); }
+.info-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* On the front page and collections the display menu ends the head row. */
+.collection-head .display { order: 2; }
+.collection-head:not(:has(.lede)) .display { margin-left: auto; }
 .collection-info summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .collection-info__body {
   position: absolute;

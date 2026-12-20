@@ -31,6 +31,7 @@
   %span.meta== #{number_with_delimiter(@tags.total_entries)} tags
   - if @set
     = render 'tags/collection_info', set: @set, description: @set_description
+    = render 'tags/display_switch'
 
 - unless @set
   .filters
@@ -40,17 +41,7 @@
         = select_tag :app, "<option value=''>All applications</option>".html_safe + options_for_select(@applications, (CGI.unescape(params[:app].to_s) rescue '')), id: 'app'
         = submit_tag 'Apply', name: nil
     .filters__spacer
-    -# How a cell shows a tag that has an uploaded still. Remembered per browser.
-    %label.display{ for: 'display' }
-      %span.meta Show
-      %select#display{ data: { display_switch: true } }
-        %option{ value: 'drawing' } ◫ Drawing
-        %option{ value: 'still' } ▣ Still, or drawing
-        %option{ value: 'over' } ◧ Still with drawing over
-        %option{ value: 'pip' } ⧉ Picture in picture
-        %option{ value: 'hover' } ⇄ Drawing, still on hover
-    - if current_user
-      = link_to '+ Upload GML', new_tag_path, class: 'button'
+    = render 'tags/display_switch'
 
   - keys = %w[has from who year]
   .chips{ role: 'group', 'aria-label' => 'Filter' }

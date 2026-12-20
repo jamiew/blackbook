@@ -1,6 +1,7 @@
 -# Opens as a panel over the grid so the page below does not move.
 %details.collection-info
-  %summary About this set
+  %summary{ title: 'About this set', 'aria-label' => 'About this set' }
+    %span.info-icon{ 'aria-hidden' => 'true' } i
   .collection-info__body
     %p= description
     - if %w[nyc graffiti-analysis more-than-ink tag-series origins].include?(set)
