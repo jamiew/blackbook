@@ -82,7 +82,8 @@ document.querySelectorAll('canvas[data-preview]').forEach(canvas => seen.observe
 /* --- display mode: what a cell shows when the tag has a still ---------- */
 
 // Every page applies the remembered mode; only /data has the dropdown. The
-// default is the drawing, even though without JS the still shows.
+// default is picture in picture: the still with the drawing in a corner, or
+// just the drawing when there is no still. Without JS the still shows.
 const DISPLAY_KEY = 'blackbook.display';
 const DISPLAYS = ['drawing', 'still', 'over', 'pip', 'hover'];
 const display = document.querySelector('[data-display-switch]');
@@ -94,7 +95,7 @@ function setDisplay(name) {
 
 let remembered = null;
 try { remembered = localStorage.getItem(DISPLAY_KEY); } catch { /* private */ }
-setDisplay(DISPLAYS.includes(remembered) ? remembered : 'drawing');
+setDisplay(DISPLAYS.includes(remembered) ? remembered : 'pip');
 display?.addEventListener('change', () => {
   setDisplay(display.value);
   try { localStorage.setItem(DISPLAY_KEY, display.value); } catch { /* private */ }
