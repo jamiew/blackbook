@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_04_161106) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -68,6 +68,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_04_161106) do
     t.integer "user_id"
     t.string "verb"
     t.index ["user_id"], name: "index_notifications_on_user_id"
+  end
+
+  create_table "tag_keywords", primary_key: ["keyword", "tag_id"], charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.string "keyword", null: false
+    t.integer "tag_id", null: false
+    t.index ["tag_id"], name: "index_tag_keywords_on_tag_id"
   end
 
   create_table "tags", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -170,4 +176,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_04_161106) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "tag_keywords", "tags", on_delete: :cascade
 end
