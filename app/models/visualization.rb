@@ -47,18 +47,40 @@ class Visualization < ApplicationRecord
   # Open source means the code is somewhere you can read it.
   scope :open_source, -> { where.not(source_url: [nil, '']) }
 
+  # Names some apps write into their GML that differ from the name they were
+  # registered under. Fat Tag has written "Fat Tag - Katsu Edition" since
+  # 2010 and is most of the archive.
+  GML_NAMES = {
+    'Fat Tag - Katsu Edition' => 'Fat Tag Deluxe - Katsu Edition',
+    'FAT TAG Katsu ed.' => 'Fat Tag Deluxe - Katsu Edition',
+    'DustTag: Graffiti Analysis 2.0' => 'Graffiti Analysis 2.0: DustTag'
+  }.freeze
+
+  # Every name a tag made with this app may carry.
+  def self.tag_app_names(name)
+    [name, *GML_NAMES.filter_map { |gml_name, registered| gml_name if registered == name }]
+  end
+
+  # SQL turning a tag's app name into the registered one.
+  def self.registered_name_sql(column)
+    whens = GML_NAMES.map { |gml_name, registered| sanitize_sql_array(['WHEN ? THEN ?', gml_name, registered]) }
+    "CASE #{column} #{whens.join(' ')} ELSE #{column} END"
+  end
+
   # Scan the archive once per naming column, excluding the second occurrence
   # when a tag names the same app in both. The outer join retains unused apps.
   scope :with_archived_tag_counts, lambda {
+    application = registered_name_sql('application')
+    gml_application = registered_name_sql('gml_application')
     joins(<<~SQL.squish)
       LEFT JOIN (
         SELECT app_name, COUNT(*) AS archived_tag_count
         FROM (
-          SELECT application AS app_name FROM tags WHERE application IS NOT NULL
+          SELECT #{application} AS app_name FROM tags WHERE application IS NOT NULL
           UNION ALL
-          SELECT gml_application AS app_name FROM tags
+          SELECT #{gml_application} AS app_name FROM tags
           WHERE gml_application IS NOT NULL
-            AND (application IS NULL OR gml_application <> application)
+            AND (application IS NULL OR #{gml_application} <> #{application})
         ) tag_applications
         GROUP BY app_name
       ) tag_counts ON tag_counts.app_name = visualizations.name

@@ -111,7 +111,9 @@ class VisualizationsController < ApplicationController
   # an option.
   def sample_tags(names)
     names.index_with do |name|
-      Tag.where(application: name).or(Tag.where(gml_application: name)).order(created_at: :desc, id: :desc).first
+      tag_names = Visualization.tag_app_names(name)
+      Tag.where(application: tag_names).or(Tag.where(gml_application: tag_names))
+         .order(created_at: :desc, id: :desc).first
     end.compact
   end
 

@@ -102,6 +102,19 @@ describe VisualizationsController do
         expect(assigns(:visualizations).total_entries).to eq(4)
       end
     end
+
+    context "when an app writes a different name into its GML" do
+      it "counts those tags once under the registered app and plays one" do
+        fat_tag = create(:visualization, name: 'Fat Tag Deluxe - Katsu Edition', approved_at: 1.hour.ago)
+        create(:tag, application: nil, gml_application: 'Fat Tag - Katsu Edition')
+        create(:tag, application: 'FAT TAG Katsu ed.', gml_application: nil)
+        newest = create(:tag, application: fat_tag.name, gml_application: 'Fat Tag - Katsu Edition')
+
+        get :index
+        app = assigns(:visualizations).find { |v| v.id == fat_tag.id }
+        expect([app.archived_tag_count, assigns(:samples)[fat_tag.name]]).to eq([3, newest])
+      end
+    end
   end
 
   describe "GET #show" do
