@@ -1,6 +1,15 @@
 class TagsController < ApplicationController
   TAG_ATTRIBUTES = %i[gml gml_file application author description location image existing_application_id].freeze
 
+  # Search and chip filters stay out of tag URLs. Every tag times every filter
+  # combination was millions of pages, each running its own neighbour queries,
+  # and crawlers on rotating addresses walked them all (December 2026). Tag
+  # links are canonical instead, and the grid a visitor came from rides along
+  # in a cookie, which those crawlers never send back. Collections stay in the
+  # URL: there are few of them and their neighbours are cheap.
+  ARCHIVE_CONTEXT_KEY = :browse
+  ARCHIVE_CONTEXT_PARAMS = %w[app user author location keywords user_id has from who year page per_page].freeze
+
   # The upload API is anonymous, so these take no forgery token.
   protect_from_forgery except: %i[show latest random create thumbnail validate]
 
@@ -17,6 +26,7 @@ class TagsController < ApplicationController
              only: %i[create thumbnail],
              store: RATE_LIMIT_STORE,
              with: -> { too_many_requests(retry_after: 1.hour) }
+  before_action :drop_archive_context_from_url, only: :show
   before_action :get_tag, only: %i[show edit update destroy thumbnail]
   before_action :require_user, only: %i[new edit update destroy]
   before_action :require_owner, only: %i[edit update destroy]
@@ -43,7 +53,10 @@ class TagsController < ApplicationController
                               last_modified: @tags.filter_map(&:updated_at).max)
 
     respond_to do |wants|
-      wants.html { render 'index' }
+      wants.html do
+        remember_archive_context unless @set
+        render 'index'
+      end
       wants.xml  { render xml: @tags.to_xml(dasherize: false, skip_types: true) }
       wants.json { render json: @tags.to_json, callback: jsonp_callback }
       wants.rss  { render rss: @tags }
@@ -297,11 +310,37 @@ class TagsController < ApplicationController
     with_pagination({ set: @set })
   end
 
-  def with_pagination(context)
-    page, per_page = pagination_params(per_page: 15)
+  def with_pagination(context, source = params)
+    page, per_page = pagination_params(per_page: 15, source:)
     context[:page] = page if page > 1
-    context[:per_page] = per_page if params[:per_page].present?
+    context[:per_page] = per_page if source[:per_page].present?
     context
+  end
+
+  # Old links and crawler queues still hold the filtered addresses. The API
+  # formats ignore these parameters, so only pages move.
+  def drop_archive_context_from_url
+    return if params[:format].present? || params[:set].present?
+    return unless request.query_parameters.keys.intersect?(ARCHIVE_CONTEXT_PARAMS)
+
+    redirect_to tag_path(params[:id]), status: :moved_permanently
+  end
+
+  def remember_archive_context
+    if @browse_context.any?
+      cookies[ARCHIVE_CONTEXT_KEY] = { value: @browse_context.to_query, httponly: true, same_site: :lax }
+    else
+      cookies.delete(ARCHIVE_CONTEXT_KEY)
+    end
+  end
+
+  def remembered_archive_context
+    query = cookies[ARCHIVE_CONTEXT_KEY]
+    return {} if query.blank?
+
+    data_browse_context(ActionController::Parameters.new(Rack::Utils.parse_nested_query(query)))
+  rescue Rack::Utils::ParameterTypeError, Rack::Utils::InvalidParameterError
+    {}
   end
 
   def archive_index_scope
@@ -384,14 +423,13 @@ class TagsController < ApplicationController
     @years = Rails.cache.fetch('tags/years', expires_in: 1.hour) do
       Tag.distinct.pluck(Arel.sql('YEAR(created_at)')).compact.sort.reverse
     end
-    @applications = Tag.select("DISTINCT application AS name")
-                       .where.not(application: [nil, ""])
-                       .order(:name)
-                       .to_a
+    @applications = Rails.cache.fetch('tags/applications', expires_in: 1.hour) do
+      Tag.where.not(application: [nil, ""]).distinct.order(:application).pluck(:application)
+    end
   end
 
-  def data_browse_context
-    permitted = params.permit(:app, :user, :author, :location, :keywords, :user_id, :has, :from, :who, :year)
+  def data_browse_context(source = params)
+    permitted = source.permit(:app, :user, :author, :location, :keywords, :user_id, :has, :from, :who, :year)
     context = {}
     search_key = %i[app user author location keywords user_id].find { |key| permitted[key].present? }
     context[search_key] = permitted[search_key] if search_key
@@ -399,7 +437,7 @@ class TagsController < ApplicationController
     context[:from] = 'device' if permitted[:from] == 'device'
     context[:who] = permitted[:who] if %w[claimed anon].include?(permitted[:who])
     context[:year] = permitted[:year].to_i if permitted[:year].to_i > 2000
-    with_pagination(context)
+    with_pagination(context, source)
   end
 
   def set_search_context(context)
@@ -415,9 +453,9 @@ class TagsController < ApplicationController
     elsif context[:location]
       @search_context = { key: :location, value: context[:location], conditions: ["location LIKE ?", context[:location]] }
     elsif context[:keywords]
-      # Keywords are stored comma-separated, so a keyword matches anywhere in the list.
+      # Any one of a tag's keywords, ignoring case. See Tag#index_keywords.
       @search_context = { key: :keywords, value: context[:keywords],
-                          conditions: ["gml_keywords LIKE ?", "%#{Tag.sanitize_sql_like(context[:keywords])}%"] }
+                          conditions: { id: TagKeyword.where(keyword: context[:keywords].strip).select(:tag_id) } }
     elsif context[:user_id]
       @user = User.find_by_param(context[:user_id])
       raise ActiveRecord::RecordNotFound if @user.blank?
@@ -434,8 +472,14 @@ class TagsController < ApplicationController
       @browse_context[:page] = page if page > 1
       @browse_scope = Tag.curated(set)
     else
-      @browse_context = data_browse_context
-      set_search_context(@browse_context)
+      @browse_context = remembered_archive_context
+      begin
+        set_search_context(@browse_context)
+      rescue ActiveRecord::RecordNotFound
+        # The cookie names an account deleted since.
+        @browse_context = {}
+        @search_context = nil
+      end
       @browse_scope = Tag.where(@search_context && @search_context[:conditions]).merge(filters)
     end
 

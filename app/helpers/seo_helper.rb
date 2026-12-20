@@ -16,7 +16,7 @@ module SeoHelper
   CONTRIBUTORS = { 'Manolis Perrakis' => 'http://art.manorius.com/' }.freeze
 
   # The site and its publisher, on every page. The search box searches GML
-  # keywords, which is the one free-text field /data matches by substring.
+  # keywords, matching any one keyword of a tag.
   def site_structured_data
     {
       '@context' => 'https://schema.org',

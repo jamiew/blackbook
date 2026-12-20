@@ -71,17 +71,17 @@ class ApplicationController < ActionController::Base
   end
 
   # [page, per_page] from the query, clamped to sane values.
-  def pagination_params(per_page: 20)
-    requested_per_page = integer_param(:per_page)
+  def pagination_params(per_page: 20, source: params)
+    requested_per_page = integer_param(:per_page, source)
     per_page = [requested_per_page, 100].min if requested_per_page&.positive?
-    page = (integer_param(:page) || 1).clamp(1, MAX_PAGE)
+    page = (integer_param(:page, source) || 1).clamp(1, MAX_PAGE)
     [page, per_page]
   end
 
   # A query parameter as an integer, or nil. Scanners send `page[x]=1`, which
   # arrives as a hash and has no #to_i.
-  def integer_param(key)
-    value = params[key]
+  def integer_param(key, source = params)
+    value = source[key]
     Integer(value, 10, exception: false) if value.is_a?(String)
   end
 

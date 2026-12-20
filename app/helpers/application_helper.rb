@@ -63,10 +63,17 @@ module ApplicationHelper
             else
               query.merge(on)
             end
-    # nofollow: every combination of chips is its own URL, and crawlers walking
-    # them all were most of the site's load.
-    link_to label, url_for(query.merge(only_path: true)), class: 'chip', rel: 'nofollow',
-                                                          'aria-current' => (active ? 'true' : nil)
+    chip_form(label, query, active)
+  end
+
+  # A form, not a link: every combination of chips is its own URL, crawlers
+  # walking them all were most of the site's load, and nofollow did not stop
+  # them. Crawlers follow links; they do not submit forms.
+  def chip_form(label, query, active)
+    form_tag(request.path, method: :get, class: 'chip-form') do
+      safe_join(query.map { |key, value| hidden_field_tag(key, value, id: nil) } +
+                [button_tag(label, type: 'submit', name: nil, class: 'chip', 'aria-pressed' => active.to_s)])
+    end
   end
 
   # A JSON-LD block for the head. Rails' encoder escapes < and >, so a

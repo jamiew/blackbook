@@ -28,6 +28,7 @@ class Tag < ApplicationRecord
   before_create :build_gml_object
   after_create  :save_gml_object
   after_create  :create_notification
+  after_save    :index_keywords, if: :saved_change_to_gml_keywords?
 
   scope :from_device, -> { where.not(gml_uniquekey: nil) }
 
@@ -96,6 +97,20 @@ class Tag < ApplicationRecord
   # so the ETag does not change.
   def count_view!
     self.class.increment_counter(:views_count, id, touch: false) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  # gml_keywords is a comma-separated list.
+  def keyword_list
+    gml_keywords.to_s.split(',').map(&:strip).compact_blank
+  end
+
+  # The rows keyword search reads. Duplicates within a tag ("NYC,nyc")
+  # collapse under the table's case-insensitive key.
+  def index_keywords
+    TagKeyword.where(tag_id: id).delete_all
+    return if keyword_list.empty?
+
+    TagKeyword.insert_all(keyword_list.map { |keyword| { keyword:, tag_id: id } }) # rubocop:disable Rails/SkipsModelValidations
   end
 
   # Seek to a random primary key rather than ORDER BY RAND(), which sorted all

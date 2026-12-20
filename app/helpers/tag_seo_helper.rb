@@ -50,7 +50,7 @@ module TagSeoHelper
       'artform' => 'Graffiti tag', 'artMedium' => 'Motion capture, Graffiti Markup Language (GML)',
       'creator' => tag_creator(tag), 'contributor' => tag_uploader(tag),
       'dateCreated' => tag.created_at.iso8601, 'dateModified' => tag.updated_at&.iso8601,
-      'keywords' => tag.gml_keywords.to_s.split(',').map(&:strip).compact_blank.presence,
+      'keywords' => tag.keyword_list.presence,
       'contentLocation' => tag.location.presence && { '@type' => 'Place', 'name' => tag.location },
       'image' => still, 'thumbnailUrl' => still,
       'encoding' => tag_downloads(tag),

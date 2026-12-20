@@ -37,7 +37,7 @@ describe VisualizationsController do
       get :index, params: { source: 'open' }
       expect(assigns(:visualizations)).to contain_exactly(@visualization)
       expect(assigns(:visualizations)).not_to include(closed)
-      expect(response.body).to match(/<a[^>]*aria-current="true"[^>]*>Open source</)
+      expect(response.parsed_body.at_css('.chip[aria-pressed="true"]').text).to eq('Open source')
     end
 
     it "plays a tag made with the app on its card" do

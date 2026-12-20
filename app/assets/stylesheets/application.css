@@ -670,7 +670,11 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 /* Filters that combine. The active ones are lit. */
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -8px 0 24px; }
-.chip {
+/* Chips are submit buttons (see filter_chip), so these outrank the form styles. */
+.chip-form { display: contents; }
+.chips .chip {
+  background: none;
+  cursor: pointer;
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: var(--meta-tracking);
@@ -679,8 +683,8 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
   border: 1px solid var(--line);
   color: var(--dim);
 }
-.chip:hover { color: var(--ink); border-color: var(--line-bright); }
-.chip[aria-current] { color: #000; background: var(--accent); border-color: var(--accent); }
+.chips .chip:hover { color: var(--ink); border-color: var(--line-bright); }
+.chips .chip[aria-pressed="true"] { color: #000; background: var(--accent); border-color: var(--accent); }
 .chips__gap { width: 10px; }
 
 /* --- home --------------------------------------------------------------- */

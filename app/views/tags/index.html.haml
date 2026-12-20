@@ -37,7 +37,7 @@
     - if @applications
       %form{ method: 'get', action: tags_path }
         %label.meta{ for: 'app' } Filter by app
-        = select_tag :app, "<option value=''>All applications</option>".html_safe + options_from_collection_for_select(@applications, 'name', 'name', (CGI.unescape(params[:app].to_s) rescue '')), id: 'app'
+        = select_tag :app, "<option value=''>All applications</option>".html_safe + options_for_select(@applications, (CGI.unescape(params[:app].to_s) rescue '')), id: 'app'
         = submit_tag 'Apply', name: nil
     .filters__spacer
     -# How a cell shows a tag that has an uploaded still. Remembered per browser.

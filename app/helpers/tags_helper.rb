@@ -1,6 +1,8 @@
 module TagsHelper
+  # Collections ride in the URL; archive filters ride in a cookie (see
+  # TagsController::ARCHIVE_CONTEXT_PARAMS).
   def tag_browse_path(tag, context)
-    tag_path(tag, context || {})
+    context&.dig(:set) ? tag_path(tag, context) : tag_path(tag)
   end
 
   def tag_browse_back_path(context)

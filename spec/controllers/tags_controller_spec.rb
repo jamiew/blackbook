@@ -85,6 +85,17 @@ describe TagsController do
       @should_mention_application.call(/mfcc_test_app/)
     end
 
+    it "matches one whole keyword, ignoring case, and follows edits" do
+      tag = FactoryBot.create(:tag, gml_keywords: 'FatTag, nyc')
+      FactoryBot.create(:tag, gml_keywords: 'fattagger')
+      get :index, params: { keywords: 'fattag' }
+      expect(assigns(:tags)).to contain_exactly(tag)
+
+      tag.update!(gml_keywords: 'brooklyn')
+      get :index, params: { keywords: 'fattag' }
+      expect(assigns(:tags)).to be_empty
+    end
+
     it "filters on location" do
       FactoryBot.create(:tag, application: 'location_test', location: 'San Francisco')
       get :index, params: { location: 'San Francisco' }
@@ -125,7 +136,7 @@ describe TagsController do
         pictured.image.attach(io: StringIO.new('x'), filename: 'still.png', content_type: 'image/png')
         get :index, params: { has: 'still' }
         expect(assigns(:tags)).to contain_exactly(pictured)
-        expect(response.body).to match(/<a[^>]*aria-current="true"[^>]*>With still</)
+        expect(response.parsed_body.at_css('.chip[aria-pressed="true"]').text).to eq('With still')
         expect(assigns(:tags)).not_to include(plain)
       end
 
@@ -134,9 +145,16 @@ describe TagsController do
         FactoryBot.create(:tag)
         get :index, params: { who: 'anon', year: anon.created_at.year }
         expect(assigns(:tags)).to contain_exactly(anon)
-        # The lit Anonymous chip links to the same query without itself.
-        without_itself = "/data?year=#{anon.created_at.year}"
-        expect(response.body).to match(/aria-current="true"[^>]*href="#{Regexp.escape(without_itself)}"/)
+        # The lit Anonymous chip submits the same query without itself.
+        form = response.parsed_body.css('form.chip-form').find { |f| f.at_css('.chip').text == 'Anonymous' }
+        expect([form['action'], form.css('input[type="hidden"]').to_h { |i| [i['name'], i['value']] }])
+          .to eq(['/data', { 'year' => anon.created_at.year.to_s }])
+      end
+
+      it "are forms, so crawlers following links never reach their combinations" do
+        FactoryBot.create(:tag)
+        get :index, params: { keywords: 'gml' }
+        expect(response.parsed_body.css('.chips a')).to be_empty
       end
     end
 
@@ -168,13 +186,20 @@ describe TagsController do
       expect(html.at_css('.collection-info').text).to include('Curated by 000000book')
     end
 
-    it "carries active filters and normalized pagination into grid links, not arbitrary query params" do
+    it "links tags canonically and remembers active filters and normalized pagination, not arbitrary params" do
       tag = FactoryBot.create(:tag, application: 'filtered', user: nil)
       get :index, params: { app: 'filtered', location: 'ignored', who: 'anon', year: tag.created_at.year,
                             per_page: 999, arbitrary: 'ignored', has: 'invalid' }
 
-      href = response.parsed_body.at_css('.tag-card')['href']
-      expect(href).to eq(tag_path(tag, app: 'filtered', who: 'anon', year: tag.created_at.year, per_page: 100))
+      expect(response.parsed_body.at_css('.tag-card')['href']).to eq(tag_path(tag))
+      expect(Rack::Utils.parse_query(response.cookies['browse']))
+        .to eq('app' => 'filtered', 'who' => 'anon', 'year' => tag.created_at.year.to_s, 'per_page' => '100')
+    end
+
+    it "forgets the filters on the unfiltered grid" do
+      request.cookies['browse'] = 'app=filtered'
+      get :index
+      expect(response.cookies).to include('browse' => nil)
     end
 
     it "works for a valid user" do
@@ -341,14 +366,15 @@ describe TagsController do
       end
     end
 
-    it "keeps search and chip filters on neighbours and the back link" do
+    it "browses the remembered search and chip filters, with canonical neighbour links" do
       time = Time.zone.local(2010, 1, 1)
       older = FactoryBot.create(:tag, application: 'filtered', user: nil, created_at: time)
       current = FactoryBot.create(:tag, application: 'filtered', user: nil, created_at: time + 1.day)
       FactoryBot.create(:tag, application: 'other', user: nil, created_at: time + 2.days)
       FactoryBot.create(:tag, application: 'filtered', created_at: time + 3.days)
       context = { app: 'filtered', who: 'anon', year: 2010, page: 3, per_page: 20 }
-      get :show, params: context.merge(id: current.id, arbitrary: 'ignored')
+      request.cookies['browse'] = context.merge(arbitrary: 'ignored').to_query
+      get :show, params: { id: current.id }
 
       expect(assigns(:strip)).to eq([current, older])
       expect(assigns(:prev)).to be_nil
@@ -360,7 +386,21 @@ describe TagsController do
           html.css('link[rel="prefetch"]').pluck('href'),
           html.at_css('.strip__back')['href']
         ]
-      ).to eq([tag_path(older, context), [tag_path(older, context)], tags_path(context)])
+      ).to eq([tag_path(older), [tag_path(older)], tags_path(context)])
+    end
+
+    it "moves filtered tag addresses to the tag's own page before touching the database" do
+      expect(Tag).not_to receive(:find)
+      get :show, params: { id: @tag.id, keywords: 'fattag', page: 19, year: 2022 }
+      expect(response).to have_http_status(:moved_permanently)
+      expect(response).to redirect_to(tag_path(@tag.id))
+    end
+
+    it "ignores a remembered account that no longer exists" do
+      request.cookies['browse'] = 'user_id=deleted-account'
+      get :show, params: { id: @tag.id }
+      expect(response).to be_successful
+      expect(response.parsed_body.at_css('.strip__back')['href']).to eq(tags_path)
     end
 
     it "drops invalid and unrelated collection contexts" do
@@ -375,7 +415,8 @@ describe TagsController do
     end
 
     it "drops filter context when the requested tag does not belong to it" do
-      get :show, params: { id: @tag.id, app: 'unrelated', who: 'anon' }
+      request.cookies['browse'] = 'app=unrelated&who=anon'
+      get :show, params: { id: @tag.id }
       html = response.parsed_body
       expect(html.at_css('.strip__back')['href']).to eq(tags_path)
       expect(html.at_css('.strip__cell')['href']).to eq(tag_path(@tag))

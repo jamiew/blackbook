@@ -19,10 +19,10 @@
   .specs__row
     %span.specs__key Keywords
     %span.specs__value
-      - if tag.gml_keywords.blank?
+      - if tag.keyword_list.empty?
         = null
       - else
-        = tag.gml_keywords.split(',').map { |w| link_to w.strip, tags_path(keywords: w.strip) }.join(', ').html_safe
+        = safe_join(tag.keyword_list.map { |word| link_to word, tags_path(keywords: word) }, ', ')
   .specs__row
     %span.specs__key Views
     %span.specs__value= number_with_delimiter(tag.views_count)
