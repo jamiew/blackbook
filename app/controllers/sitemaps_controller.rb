@@ -17,7 +17,7 @@ class SitemapsController < ApplicationController
 
   def pages
     @docs = DocsPage.all
-    @apps = Visualization.approved.select(:id, :updated_at)
+    @apps = Visualization.approved.select(:id, :name, :updated_at)
     @users = User.where(id: Tag.where.not(user_id: nil).select(:user_id)).select(:id, :login, :updated_at).order(:id)
   end
 

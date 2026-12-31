@@ -4,13 +4,13 @@ require 'rails_helper'
 RSpec.describe 'search, social and agents' do
   before do
     @tag = FactoryBot.create(:tag)
-    @app = FactoryBot.create(:visualization, approved_at: 1.hour.ago)
+    @app = FactoryBot.create(:visualization, name: 'Tag ASCII', approved_at: 1.hour.ago)
   end
 
   # One sweep over every page rather than five sweeps, so the list of pages
   # lives in one place.
   it 'gives every page a distinct title, a description, a canonical URL, a card and structured data' do # rubocop:disable RSpec/MultipleExpectations
-    pages = ['/', '/data', "/data/#{@tag.id}", '/apps', "/apps/#{@app.id}", '/upload', '/about', '/users',
+    pages = ['/', '/data', "/data/#{@tag.id}", '/apps', "/apps/#{@app.id}-tag-ascii", '/upload', '/about', '/users',
              "/users/#{@tag.user.login}", '/docs', '/docs/api/downloading-gml', '/activity']
     titles = pages.map do |path|
       get path
@@ -92,7 +92,12 @@ RSpec.describe 'search, social and agents' do
     get "/data/#{@tag.id}"
     expect(structured('VisualArtwork')).to be_present
     get "/apps/#{@app.id}"
-    expect(structured('SoftwareApplication')).to include('name' => @app.name, 'url' => "http://www.example.com/apps/#{@app.id}")
+    canonical = "http://www.example.com/apps/#{@app.id}-tag-ascii"
+    expect(structured('SoftwareApplication')).to include('name' => @app.name, 'url' => canonical)
+    expect(response.body).to include(%(<link href="#{canonical}" rel="canonical">))
+
+    get "/apps/#{@app.id}-old-name"
+    expect(response.body).to include(%(<link href="#{canonical}" rel="canonical">))
     expect(breadcrumb_names).to eq(['000000book', 'Applications', @app.name])
   end
 

@@ -1,4 +1,6 @@
 class Visualization < ApplicationRecord
+  to_param :name
+
   # Attributes the API publishes, in schema order.
   #
   # /apps/:id.json and .xml were never deliberately written: they once fell

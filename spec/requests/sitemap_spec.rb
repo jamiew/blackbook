@@ -22,7 +22,7 @@ RSpec.describe 'sitemaps' do
   end
 
   it 'lists the pages, collections, docs, apps and the writers who have tags' do
-    app = FactoryBot.create(:visualization, approved_at: 1.hour.ago)
+    app = FactoryBot.create(:visualization, name: 'Tag ASCII', approved_at: 1.hour.ago)
     writer = FactoryBot.create(:tag).user
     lurker = FactoryBot.create(:user)
 
@@ -30,7 +30,8 @@ RSpec.describe 'sitemaps' do
 
     urls = locs(response.body, 'urlset > url > loc')
     expect(urls).to include('http://www.example.com/about', 'http://www.example.com/data/graffiti-analysis',
-                            'http://www.example.com/docs/api/downloading-gml', "http://www.example.com/apps/#{app.id}",
+                            'http://www.example.com/docs/api/downloading-gml',
+                            "http://www.example.com/apps/#{app.id}-tag-ascii",
                             "http://www.example.com/users/#{writer.login}")
     expect(urls).not_to include("http://www.example.com/users/#{lurker.login}")
   end

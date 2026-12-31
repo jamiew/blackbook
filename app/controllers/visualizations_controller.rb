@@ -12,6 +12,7 @@ class VisualizationsController < ApplicationController
 
   def show
     set_page_title "#{@visualization.name}, a GML application"
+    @canonical_url = visualization_url(@visualization)
     @sample = sample_tags([@visualization.name])[@visualization.name]
     respond_to do |format|
       format.html
