@@ -91,14 +91,28 @@ RSpec.describe 'search, social and agents' do
     expect(breadcrumb_names).to eq(%w[000000book Data])
     get "/data/#{@tag.id}"
     expect(structured('VisualArtwork')).to be_present
-    get "/apps/#{@app.id}"
-    canonical = "http://www.example.com/apps/#{@app.id}-tag-ascii"
-    expect(structured('SoftwareApplication')).to include('name' => @app.name, 'url' => canonical)
-    expect(response.body).to include(%(<link href="#{canonical}" rel="canonical">))
-
-    get "/apps/#{@app.id}-old-name"
-    expect(response.body).to include(%(<link href="#{canonical}" rel="canonical">))
+    get visualization_path(@app)
+    expect(structured('SoftwareApplication')).to include('name' => @app.name, 'url' => visualization_url(@app))
     expect(breadcrumb_names).to eq(['000000book', 'Applications', @app.name])
+  end
+
+  it 'redirects numeric and outdated app links to the current name' do
+    [@app.id, "#{@app.id}-old-name"].each do |id|
+      get "/apps/#{id}?ref=one%20two"
+      expect(response).to have_http_status(:moved_permanently)
+      expect(response).to redirect_to("/apps/#{@app.id}-tag-ascii?ref=one%20two")
+    end
+  end
+
+  it 'keeps pagination when redirecting a writer archive without redirecting data filters' do
+    user = @tag.user
+    get "/users/#{user.id}/tags?page=2"
+    expect(response).to redirect_to("/users/#{user.login}/tags?page=2")
+    follow_redirect!
+    expect(response).to have_http_status(:ok)
+
+    get "/data?user_id=#{user.id}"
+    expect(response).to have_http_status(:ok)
   end
 
   it 'describes a tag as a work with its maker, files, views and place in the dataset' do # rubocop:disable RSpec/ExampleLength, RSpec/MultipleExpectations

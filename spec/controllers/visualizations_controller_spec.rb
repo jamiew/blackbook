@@ -123,7 +123,7 @@ describe VisualizationsController do
     end
 
     it "renders the visualization name" do
-      get :show, params: { id: @visualization.id }
+      get :show, params: { id: @visualization.to_param }
       expect(response).to be_successful
       expect(response.body).to match(@visualization.name)
     end
@@ -131,7 +131,7 @@ describe VisualizationsController do
     # /apps/1 in production has no website, and the view called gsub on it.
     it "renders an app that has no website" do
       @visualization.update!(website: nil)
-      get :show, params: { id: @visualization.id }
+      get :show, params: { id: @visualization.to_param }
       expect(response).to be_successful
     end
 
@@ -148,7 +148,7 @@ describe VisualizationsController do
     it "plays the newest tag made with the app" do
       create(:tag, gml_application: @visualization.name)
       newest = create(:tag, application: @visualization.name)
-      get :show, params: { id: @visualization.id }
+      get :show, params: { id: @visualization.to_param }
       expect(assigns(:sample)).to eq(newest)
       expect(response.body).to include('data-gml-player')
     end

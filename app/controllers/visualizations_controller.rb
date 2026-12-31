@@ -11,8 +11,9 @@ class VisualizationsController < ApplicationController
   end
 
   def show
+    return if redirect_html_alias(@visualization) { visualization_path(@visualization) }
+
     set_page_title "#{@visualization.name}, a GML application"
-    @canonical_url = visualization_url(@visualization)
     @sample = sample_tags([@visualization.name])[@visualization.name]
     respond_to do |format|
       format.html

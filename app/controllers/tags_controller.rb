@@ -38,6 +38,7 @@ class TagsController < ApplicationController
     @set = params[:set].presence_in(Tag::SETS.keys - ['featured'])
     @browse_context = @set ? collection_browse_context : data_browse_context
     set_search_context(@browse_context) unless @set
+    return if @user && redirect_html_alias(@user, :user_id) { user_tags_path(@user) }
 
     if params[:page].present? && (integer_param(:page) || 0) <= 0
       flash.now[:error] = "Invalid page number specified"

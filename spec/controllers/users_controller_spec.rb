@@ -35,10 +35,10 @@ describe UsersController do
   describe '#show' do
     let(:default_user) { FactoryBot.create(:user) }
 
-    it 'works with user id' do
+    it 'permanently redirects a user id to the login' do
       get :show, params: { id: default_user.id }
-      expect(response).to be_successful
-      expect(assigns(:user)).to eq(default_user)
+      expect(response).to have_http_status(:moved_permanently)
+      expect(response).to redirect_to(user_path(default_user))
     end
 
     it 'works with user login' do

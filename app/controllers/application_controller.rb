@@ -30,6 +30,15 @@ class ApplicationController < ActionController::Base
 
   protected
 
+  def redirect_html_alias(record, key = :id)
+    id = request.path_parameters[key]
+    return false unless id && request.format.html? && id.to_s != record.to_param.to_s
+
+    path = yield
+    path += "?#{request.query_string}" if request.query_string.present?
+    redirect_to path, status: :moved_permanently
+  end
+
   def jsonp_callback
     callback = params[:callback].presence
     callback if callback&.match?(JSONP_CALLBACK)
