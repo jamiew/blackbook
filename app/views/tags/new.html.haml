@@ -2,7 +2,8 @@
   %div
     %p.crumb= link_to '← All data', tags_path
     %h1.page__title Upload a tag
-    %p.page__lede= link_to 'Or draw one in the browser', upload_path
+  .page__actions
+    = link_to 'Draw one in the browser', upload_path, class: 'button'
 
 .form-page
   = render 'layouts/error_messages', target: @tag

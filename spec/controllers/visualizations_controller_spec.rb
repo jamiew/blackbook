@@ -81,6 +81,23 @@ describe VisualizationsController do
         create(:tag, application: nil, gml_application: @tied.name)
       end
 
+      it 'ranks the six picks ahead of popular apps without giving them tags' do
+        names = ['Tag ASCII', 'Fat Tag Deluxe - Katsu Edition', 'Graffiti Analysis 2.0: DustTag',
+                 'Webmarker', 'Graffiti Analysis', 'EyeWriter']
+        names.reverse_each { |name| create(:visualization, name: name, approved_at: 1.hour.ago) }
+        get :index, params: { per_page: 7 }
+        expect(assigns(:visualizations).map(&:name)).to eq(names + [@popular.name])
+        card = response.parsed_body.at_css('.tag-card')
+        expect(card.at_css('img')['src']).to eq('/images/apps/tag-ascii.webp')
+        expect(card.at_css('.tag-card__who').text).to eq('0 tags')
+      end
+
+      it 'filters pinned apps before ranking' do
+        featured = create(:visualization, name: 'Tag ASCII', kind: 'javascript', approved_at: 1.hour.ago)
+        get :index, params: { kind: 'processing' }
+        expect(assigns(:visualizations)).not_to include(featured)
+      end
+
       it "ranks by distinct tags, breaks ties by name and retains unused approved apps" do
         get :index
         apps = assigns(:visualizations)
@@ -104,7 +121,7 @@ describe VisualizationsController do
     end
 
     context "when an app writes a different name into its GML" do
-      it "counts those tags once under the registered app and plays one" do
+      it "counts those tags once and plays the newest on the detail page" do
         fat_tag = create(:visualization, name: 'Fat Tag Deluxe - Katsu Edition', approved_at: 1.hour.ago)
         create(:tag, application: nil, gml_application: 'Fat Tag - Katsu Edition')
         create(:tag, application: 'FAT TAG Katsu ed.', gml_application: nil)
@@ -112,7 +129,9 @@ describe VisualizationsController do
 
         get :index
         app = assigns(:visualizations).find { |v| v.id == fat_tag.id }
-        expect([app.archived_tag_count, assigns(:samples)[fat_tag.name]]).to eq([3, newest])
+        expect(app.archived_tag_count).to eq(3)
+        get :show, params: { id: fat_tag.to_param }
+        expect(assigns(:sample)).to eq(newest)
       end
     end
   end

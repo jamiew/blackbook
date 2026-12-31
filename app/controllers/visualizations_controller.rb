@@ -90,6 +90,7 @@ class VisualizationsController < ApplicationController
       which = which.where(user_id: @user.id)
     end
     @visualizations = chipped(which).with_archived_tag_counts.with_attached_image.includes(:user)
+                                    .in_order_of(:name, Visualization::PINNED_NAMES, filter: false)
                                     .order(Arel.sql('archived_tag_count DESC'), name: :asc, id: :asc)
                                     .paginate(page: @page, per_page: @per_page)
     @samples = sample_tags(sample_app_names)
@@ -104,7 +105,7 @@ class VisualizationsController < ApplicationController
   end
 
   def sample_app_names
-    @visualizations.reject { |app| app.image.attached? }.map(&:name)
+    @visualizations.reject { |app| Visualization::COVERS.key?(app.name) || app.image.attached? }.map(&:name)
   end
 
   # The newest tag made with each app, by name, so a card can play one. Tags

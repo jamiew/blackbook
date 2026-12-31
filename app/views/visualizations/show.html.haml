@@ -1,7 +1,11 @@
 - can_edit = is_owner?(@visualization) || is_admin?
 - about_app = @visualization.description.to_s.squish.presence || 'an application that reads or writes Graffiti Markup Language (GML), listed on 000000book'
 - content_for :description, "#{@visualization.name}: #{about_app}".truncate(170, separator: ' ')
-- if @visualization.image.attached?
+- cover = @visualization.cover_path
+- if cover
+  - content_for :og_image, cover
+  - content_for :og_image_alt, "Cover illustration for #{@visualization.name}"
+- elsif @visualization.image.attached?
   - content_for :og_image, attachment_url(@visualization, :image, :large)
   - content_for :og_image_alt, "#{@visualization.name}, screenshot"
 - elsif @sample
@@ -19,22 +23,27 @@
         %span.meta= @visualization.version
     %p.page__lede.meta= [@visualization.kind_name.presence, @visualization.authors.presence].compact.join(' · ')
 
-  - if is_admin?
-    .actions
+  .page__actions
+    - if (website = website_href(@visualization.website))
+      = link_to 'Visit website ↗', website, class: 'button', rel: 'nofollow noopener', target: '_blank'
+    - if is_admin?
       - if @visualization.approved?
         = link_to 'Unapprove', unapprove_visualization_path(@visualization), method: :put, class: 'button', data: { confirm: 'Unapprove this app?' }
       - else
         = link_to 'Approve', approve_visualization_path(@visualization), method: :put, class: 'button'
 
-- if @sample
-  -# The newest tag in the archive made with this app.
-  = render 'tags/player', tag: @sample, link: true
+.app-overview
+  - if cover
+    = image_tag cover, alt: "Cover illustration for #{@visualization.name}", class: 'app-overview__cover', width: 756, height: 504
+  %div
+    - if @visualization.description.present?
+      %p.page__lede.app-description= @visualization.description
+    - if @visualization.image.attached?
+      %figure.figure
+        = image_tag attachment_url(@visualization, :image, :large), alt: @visualization.name
 
-- if @visualization.image.attached?
-  %figure.figure
-    = image_tag attachment_url(@visualization, :image, :large), alt: @visualization.name
-- unless @visualization.description.blank?
-  %p.page__lede.app-description= @visualization.description
+- if @sample
+  = render 'tags/player', tag: @sample, link: true
 
 .specs
   .specs__row

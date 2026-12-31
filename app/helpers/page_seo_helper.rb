@@ -17,6 +17,7 @@ module PageSeoHelper
   end
 
   def app_structured_data(app)
+    image = app.cover_path || (attachment_url(app, :image, :large) if app.image.attached?)
     {
       '@context' => 'https://schema.org', '@type' => 'SoftwareApplication',
       'name' => app.name, 'url' => visualization_url(app), 'applicationCategory' => 'DesignApplication',
@@ -25,7 +26,7 @@ module PageSeoHelper
       'sameAs' => website_href(app.website), 'downloadUrl' => website_href(app.download),
       'codeRepository' => website_href(app.source_url),
       'datePublished' => app.approved_at&.to_date&.iso8601,
-      'image' => app.image.attached? ? absolute_url(attachment_url(app, :image, :large)) : nil
+      'image' => (absolute_url(image) if image)
     }.compact
   end
 

@@ -191,6 +191,10 @@ textarea:focus-visible,
   margin-bottom: 28px;
 }
 
+.page__head > :not(:first-child) { margin-left: auto; }
+.page__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+.page__actions:empty { display: none; }
+
 .page__title { font-size: clamp(1.5rem, 3vw, 2.25rem); }
 
 .page__lede { color: var(--dim); max-width: 46ch; margin: 0; text-wrap: pretty; }
@@ -813,10 +817,29 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 }
 .modbox__body { padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* An app's screenshot on its detail page. */
-.figure { border: var(--rule); background: var(--surface); margin: 0; padding: 12px; }
-.figure img { margin: 0 auto; }
-.app-description { margin-top: 20px; max-width: 68ch; }
+/* App covers and original screenshots. */
+.app-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.app-grid .tag-card { min-width: 0; }
+.app-grid .tag-card__title {
+  font: 700 1.125rem/1.15 var(--display);
+  text-transform: none;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  margin-bottom: 4px;
+}
+.app-grid .app-grid__pick { background: var(--accent); color: #000; text-transform: uppercase; }
+.app-grid .tag-card:hover .tag-card__title { color: var(--accent); }
+
+.app-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: clamp(16px, 3vw, 40px);
+  margin-bottom: 28px;
+}
+.app-overview__cover { width: 100%; height: auto; }
+.figure { border: var(--rule); background: var(--surface); margin: 20px 0 0; padding: 12px; }
+.figure img { margin: 0 auto; max-height: 320px; object-fit: contain; }
+.app-description { max-width: 68ch; overflow-wrap: anywhere; }
 
 /* --- browse ------------------------------------------------------------- */
 /* One tag playing beside the grid. */

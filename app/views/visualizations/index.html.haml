@@ -6,11 +6,9 @@
   %div
     %h1.page__title Applications
     %p.page__lede Capture apps, players and toys that write or read GML. Register yours and it appears here once approved.
-  %p.page__lede.meta= pluralize(number_with_delimiter(@visualizations.total_entries), 'app')
-
-.filters
-  .filters__spacer
-  = link_to '+ Register an application', new_visualization_path, class: 'button'
+  .page__actions
+    %p.page__lede.meta= pluralize(number_with_delimiter(@visualizations.total_entries), 'app')
+    = link_to '+ Register an application', new_visualization_path, class: 'button'
 
 - keys = %w[kind source embeddable]
 .chips{ role: 'group', 'aria-label' => 'Filter' }
@@ -24,19 +22,20 @@
 - if @visualizations.empty?
   %p.page__lede None yet.
 - else
-  .tag-grid
+  .tag-grid.app-grid
     - @visualizations.each do |app|
       %a.tag-card{ href: visualization_path(app) }
         .tag-card__frame
           -# Only admins are served unapproved apps, so this is a moderation cue.
-          - unless app.approved?
+          - if !app.approved?
             %span.tag-card__id Pending
-          -# Prefer the app's own artwork. A live archive tag fills in when the
-          -# app has none, then the shared GML image covers an unused app.
-          - sample = @samples[app.name]
-          - if app.image.attached?
+          - elsif Visualization::PINNED_AT.key?(app.name)
+            %span.tag-card__id.app-grid__pick Featured
+          - if (cover = app.cover_path)
+            = image_tag cover, alt: '', class: 'app-card__art', loading: 'lazy', width: 756, height: 504
+          - elsif app.image.attached?
             = image_tag attachment_url(app, :image, :medium), alt: app.name, class: 'app-card__art', loading: 'lazy'
-          - elsif sample
+          - elsif (sample = @samples[app.name])
             %canvas.tag-card__canvas{ data: { preview: tag_path(sample, format: :json, preview: 1), autoplay: true }, 'aria-label' => "A tag made with #{app.name}" }
           - else
             = image_tag app.default_image_url(:medium), alt: '', class: 'app-card__art', loading: 'lazy'
