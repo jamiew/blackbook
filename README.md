@@ -54,28 +54,6 @@ migration status before any deployed write. Migrations never run automatically.
 Pushing to `main` deploys once tests and RuboCop pass. Migrations are a
 deliberate `mega blackbook migrate` on the server.
 
-## Directory maintenance
-
-The public `/apps` directory lists approved `Visualization` records. Development
-seeds do not update production. To add [Tag ASCII](https://tagascii.sergioillan.es/)
-to an existing installation, obtain approval for the database write, verify the
-target and backups, then run this explicitly in that installation:
-
-```bash
-RAILS_ENV=production bin/rails 'apps:add_tag_ascii[EXISTING_ADMIN_LOGIN]'
-```
-
-Replace the argument with an existing Blackbook admin login. The task creates an
-approved listing, or approves an existing submission matched by name or website.
-Reruns leave approved records unchanged; existing owners, metadata and artwork
-are preserved. Ambiguous matches stop without writes. No tags or drawings are
-changed, no images are downloaded, and no migration or seed run is needed.
-The task is never run automatically during deployment.
-
-Metadata comes from the site's title, description and Sergio Illán's interface
-credit. Announcement: https://x.com/sergi_web/status/2136854563118330027.
-No source repository or embedding support is asserted.
-
 ## Team
 
 [Jamie Wilkinson](http://jamiedubs.com), [Evan Roth](https://www.evan-roth.com/),
