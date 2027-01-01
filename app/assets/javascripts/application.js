@@ -24,6 +24,40 @@ function loadSource(details) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Navigation and filters stay visible without JavaScript.
+  const compact = matchMedia('(max-width: 720px)');
+  document.querySelectorAll('.compact-toggle').forEach(button => {
+    const panels = button.getAttribute('aria-controls').split(' ').map(id => document.getElementById(id));
+    function expand(open) {
+      button.setAttribute('aria-expanded', String(open));
+      panels.forEach(panel => {
+        panel.hidden = !open;
+        if (open && panel.matches('.chips')) revealSelection(panel);
+      });
+    }
+    function resize() {
+      button.hidden = !compact.matches;
+      expand(!compact.matches);
+    }
+    resize();
+    compact.addEventListener('change', resize);
+    button.addEventListener('click', () => expand(button.getAttribute('aria-expanded') !== 'true'));
+    function escape(event) {
+      if (event.key !== 'Escape' || button.hidden) return;
+      expand(false);
+      button.focus();
+    }
+    [button, ...panels].forEach(element => element.addEventListener('keydown', escape));
+  });
+
+  function revealSelection(row) {
+    const active = row.querySelector('[aria-current], [aria-pressed="true"]');
+    if (!active || row.scrollWidth <= row.clientWidth) return;
+    const offset = active.getBoundingClientRect().right - row.getBoundingClientRect().right;
+    if (offset > 0) row.scrollLeft += offset + 12;
+  }
+  document.querySelectorAll('.sets-nav, .chips').forEach(revealSelection);
+
   document.querySelectorAll('details.source[data-source-url]').forEach(details => {
     details.addEventListener('toggle', () => loadSource(details));
   });

@@ -95,6 +95,10 @@ function setDisplay(name) {
 
 let remembered = null;
 try { remembered = localStorage.getItem(DISPLAY_KEY); } catch { /* private */ }
+if (matchMedia('(hover: none)').matches) {
+  display?.querySelector('option[value="hover"]')?.remove();
+  if (remembered === 'hover') remembered = null;
+}
 setDisplay(DISPLAYS.includes(remembered) ? remembered : 'pip');
 display?.addEventListener('change', () => {
   setDisplay(display.value);

@@ -33,18 +33,24 @@
     = render 'tags/collection_info', set: @set, description: @set_description
     = render 'tags/display_switch'
 
+  - else
+    - count = %w[app has from who year].count { |key| params[key].present? }
+    %button.button.compact-toggle{ type: 'button', hidden: true, 'aria-controls' => 'archive-tools archive-chips' }= count.positive? ? "Filters (#{count})" : 'Filters'
+
 - unless @set
-  .filters
+  #archive-tools.filters
     - if @applications
       %form{ method: 'get', action: tags_path }
         %label.meta{ for: 'app' } Filter by app
+        - %w[has from who year].each do |key|
+          = hidden_field_tag key, params[key], id: nil if params[key].is_a?(String) && params[key].present?
         = select_tag :app, "<option value=''>All applications</option>".html_safe + options_for_select(@applications, (CGI.unescape(params[:app].to_s) rescue '')), id: 'app'
         = submit_tag 'Apply', name: nil
     .filters__spacer
     = render 'tags/display_switch'
 
   - keys = %w[has from who year]
-  .chips{ role: 'group', 'aria-label' => 'Filter' }
+  #archive-chips.chips{ role: 'group', 'aria-label' => 'Filter' }
     = filter_chip 'All', keys: keys
     = filter_chip 'With still', { has: 'still' }, keys: keys
     = filter_chip 'From a device', { from: 'device' }, keys: keys

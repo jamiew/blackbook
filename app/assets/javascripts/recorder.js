@@ -19,6 +19,7 @@ if (root) {
   // The readout sits in the section head above the pad, not inside it.
   const readout = document.querySelector('[data-recorder-readout]');
   const field = root.querySelector('[data-recorder-gml]');
+  const controls = root.querySelectorAll('button, input[type="submit"]');
   const ctx = pad.getContext('2d');
 
   let strokes = [];
@@ -78,7 +79,7 @@ if (root) {
     readout.textContent = strokes.length
       ? `${strokes.length} ${label}  //  ${pointCount} pts  //  ${seconds.toFixed(2)}s`
       : 'Draw here';
-    root.toggleAttribute('data-empty', !strokes.length);
+    controls.forEach(control => { control.disabled = !strokes.length; });
     if (field) field.value = strokes.length ? gml() : '';
   }
 

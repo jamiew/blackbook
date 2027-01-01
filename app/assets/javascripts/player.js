@@ -297,7 +297,8 @@ if (browse && browseRoot?.player) {
       return;
     }
     const card = event.target.closest('.tag-card');
-    if (!card || card.hasAttribute('aria-current')) return;
+    // When stacked, open the tag rather than changing a player above the viewport.
+    if (!card || card.hasAttribute('aria-current') || matchMedia('(max-width: 1080px)').matches) return;
     event.preventDefault();
     select(card);
   });

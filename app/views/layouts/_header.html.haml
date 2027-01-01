@@ -3,14 +3,15 @@
   %a.masthead__logo{ href: root_path, 'aria-label' => alt }
     = image_tag('/images/logo/clean.png', alt: alt)
 
-  %nav.masthead__nav{ 'aria-label' => 'Primary' }
+  %button.button.compact-toggle{ type: 'button', hidden: true, 'aria-controls' => 'primary account' } Menu
+  %nav#primary.masthead__nav{ 'aria-label' => 'Primary' }
     = nav_link 'data', tags_path, active: %w[tags favorites]
     = nav_link 'applications', visualizations_path, active: %w[visualizations]
     = nav_link 'API/docs', docs_path, active: %w[docs]
     = nav_link 'about', about_path
     = nav_link 'upload', upload_path, css: 'masthead__upload'
 
-  .masthead__account.meta
+  #account.masthead__account.meta
     - if current_user
       %a{ href: user_path(current_user) }= image_tag(attachment_url(current_user, :photo, :tiny), alt: current_user.login)
       = link_to 'settings', settings_path

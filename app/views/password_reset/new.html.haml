@@ -3,5 +3,5 @@
     %h1 Forgot your password?
     %p We'll email you a link to reset it.
     = label_tag :email, 'Email'
-    = email_field_tag :email
+    = email_field_tag :email, nil, autocomplete: 'email'
     .buttons= submit_tag 'Send link'

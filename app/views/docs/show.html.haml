@@ -11,6 +11,8 @@
 - sections = { 'api' => 'API', 'gml' => 'GML', 'examples' => 'Examples', nil => 'Running it' }
 - pages = DocsPage.all.reject { |p| p.slug == 'README' }.group_by { |p| p.slug.include?('/') ? p.slug.split('/').first : nil }
 
+= link_to 'Browse documentation ↓', '#docs-nav', class: 'docs__jump meta'
+
 .docs
 
   %article.docs__body
@@ -39,7 +41,7 @@
       = link_to 'Edit this page on GitHub',
         "https://github.com/jamiew/blackbook/blob/main/#{@doc.repo_path}",
         target: '_blank', rel: 'noopener'
-  %nav.docs__nav{ 'aria-label' => 'Documentation' }
+  %nav#docs-nav.docs__nav{ 'aria-label' => 'Documentation', tabindex: -1 }
     %p.docs__home= link_to 'GML and docs', docs_path, 'aria-current' => (@doc.slug == 'README' ? 'page' : nil)
     - sections.each do |key, label|
       - next if pages[key].blank?

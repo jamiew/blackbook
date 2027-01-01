@@ -2,59 +2,12 @@
 .page__head
   %div
     %h1.page__title Upload a tag
-    %p.page__lede
-      A tag is a GML file: strokes as coordinates and time. Anything that writes one can post it here,
-      and you can draw one right now.
+    %p.page__lede Draw a tag below or upload an existing GML file.
+  .page__actions
+    = link_to 'Upload a file', '#upload-file', class: 'button'
 
 .section-head
-  %h2 Apps that capture GML
-  %span.meta= link_to 'Everything that reads or writes GML →', visualizations_path
-
--# Application artwork from the public archive: https://000000book.com/apps (entries 16, 2, 10, 5).
-.specs.upload-apps
-  .specs__row
-    %span.specs__key iPhone
-    %span.specs__value
-      %strong
-        = image_tag '/images/apps/fat-tag.jpg', alt: '', width: 48, height: 48, class: 'upload-apps__icon'
-        Fat Tag Graffiti, Katsu Edition
-      By Theo Watson and F.A.T. Lab. Draw with a finger, drips from the accelerometer, and it uploads the GML
-      and a screenshot straight here. It has not been updated in years, so check it still installs.
-      = link_to 'App Store ↗', 'https://apps.apple.com/us/app/fat-tag-graffiti-katsu-edition/id349044241', class: 'button', rel: 'noopener', target: '_blank'
-  .specs__row
-    %span.specs__key iPhone
-    %span.specs__value
-      %strong
-        = image_tag '/images/apps/dusttag.png', alt: '', width: 48, height: 48, class: 'upload-apps__icon'
-        DustTag
-      Graffiti Analysis for the phone, by Evan Roth and Chris Sugrue. Long gone from the store; its tags
-      make up a large part of the site.
-      = link_to 'About DustTag ↗', 'https://archive.evan-roth.com/www/sites/graffitianalysis.com/iphone/', class: 'button', rel: 'noopener', target: '_blank'
-  .specs__row
-    %span.specs__key Desktop
-    %span.specs__value
-      %strong
-        = image_tag '/images/apps/graffiti-analysis.jpg', alt: '', width: 48, height: 48, class: 'upload-apps__icon'
-        Graffiti Analysis
-      A marker with a light in it, tracked by a webcam. The original, for Mac and Windows.
-      = link_to 'Downloads ↗', 'https://archive.evan-roth.com/www/sites/graffitianalysis.com/downloads/', class: 'button', rel: 'noopener', target: '_blank'
-  .specs__row
-    %span.specs__key Build it
-    %span.specs__value
-      %strong
-        = image_tag '/images/apps/eyewriter.jpg', alt: '', width: 48, height: 48, class: 'upload-apps__icon'
-        EyeWriter
-      Open-source eye tracking that writes GML. Hardware plans and code on GitHub.
-      = link_to 'GitHub ↗', 'https://github.com/eyewriter/eyewriter', class: 'button', rel: 'noopener', target: '_blank'
-  .specs__row
-    %span.specs__key Android
-    %span.specs__value
-      Nothing we know of. If you make one,
-      = link_to 'register it', new_visualization_path
-      and it will be listed here.
-
-.section-head
-  %h2 Or draw one here
+  %h2 Draw a tag
   %span.meta{ data: { recorder_readout: true } } Draw here
 
 .recorder{ data: { gml_recorder: true } }
@@ -73,9 +26,11 @@
     - else
       = link_to 'Log in to upload', login_path, class: 'button'
 
-.section-head
+.section-head#upload-file
   %h2 Upload a file
 %p.page__lede
   Have a .gml already? #{link_to 'Upload it here', new_tag_path} with an account, or post it from anywhere:
 %pre.upload-curl curl -F gml=@tag.gml https://000000book.com/data
 %p.page__lede= link_to 'API docs for uploading →', '/docs/api/uploading-gml'
+
+= render 'capture_apps'

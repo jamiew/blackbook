@@ -5,7 +5,7 @@
 .page__head
   %div
     %h1.page__title Applications
-    %p.page__lede Capture apps, players and toys that write or read GML. Register yours and it appears here once approved.
+    %p.page__lede Tools for drawing and playing GML tags.
   .page__actions
     %p.page__lede.meta= pluralize(number_with_delimiter(@visualizations.total_entries), 'app')
     = link_to '+ Register an application', new_visualization_path, class: 'button'

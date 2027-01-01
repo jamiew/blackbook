@@ -2,8 +2,8 @@
   = form_with url: user_session_path, method: :post do |f|
     %h1 Log in
     = f.label :login, 'Username'
-    = f.text_field :login, value: params[:login]
+    = f.text_field :login, value: params[:login], autocomplete: 'username', autocapitalize: 'none'
     = f.label :password, 'Password'
-    = f.password_field :password
+    = f.password_field :password, autocomplete: 'current-password'
     .buttons= f.submit 'Log in'
     .help= link_to 'Forgot your password?', forgot_password_path
