@@ -8,12 +8,16 @@
 
 .section-head
   %h2 Draw a tag
-  %span.meta{ data: { recorder_readout: true } } Draw here
+  %span.meta{ data: { recorder_readout: true } }
 
 .recorder{ data: { gml_recorder: true } }
   .recorder__stage
     %canvas.recorder__pad{ role: 'img', 'aria-label' => 'Drawing pad. Press and drag to draw a tag.' }
     %canvas.recorder__play{ hidden: true, 'aria-hidden' => 'true' }
+    .recorder__hint{ 'aria-hidden' => 'true', hidden: true }
+      %svg{ viewBox: '0 0 140 62', fill: 'none', stroke: 'currentColor', 'stroke-width' => 3, 'stroke-linecap' => 'round' }
+        %path{ d: 'M5 39 C40 10 75 0 57 22 S12 63 51 52 S118 0 99 11 S51 57 88 45 L134 25', 'stroke-dasharray' => '5 6' }
+      %span.meta Drag to draw
   .recorder__bar
     %button.button{ type: 'button', data: { recorder_play: true } } ▶ Play back
     %button.button{ type: 'button', data: { recorder_download: true } } Download .gml

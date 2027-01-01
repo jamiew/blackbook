@@ -30,10 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const panels = button.getAttribute('aria-controls').split(' ').map(id => document.getElementById(id));
     function expand(open) {
       button.setAttribute('aria-expanded', String(open));
-      panels.forEach(panel => {
-        panel.hidden = !open;
-        if (open && panel.matches('.chips')) revealSelection(panel);
-      });
+      panels.forEach(panel => { panel.hidden = !open; });
     }
     function resize() {
       button.hidden = !compact.matches;
@@ -50,13 +47,27 @@ document.addEventListener('DOMContentLoaded', () => {
     [button, ...panels].forEach(element => element.addEventListener('keydown', escape));
   });
 
-  function revealSelection(row) {
-    const active = row.querySelector('[aria-current], [aria-pressed="true"]');
-    if (!active || row.scrollWidth <= row.clientWidth) return;
-    const offset = active.getBoundingClientRect().right - row.getBoundingClientRect().right;
-    if (offset > 0) row.scrollLeft += offset + 12;
+  function showScrollEdges(row) {
+    const remaining = row.scrollWidth - row.clientWidth - row.scrollLeft;
+    row.classList.toggle('more-left', row.scrollLeft > 1);
+    row.classList.toggle('more-right', remaining > 1);
   }
-  document.querySelectorAll('.sets-nav, .chips').forEach(revealSelection);
+
+  const rows = new ResizeObserver(entries => {
+    for (const { target: row } of entries) {
+      if (!row.clientWidth) continue;
+      const active = row.querySelector('[aria-current], [aria-pressed="true"]');
+      if (active && row.scrollWidth > row.clientWidth) {
+        const offset = active.getBoundingClientRect().right - row.getBoundingClientRect().right;
+        if (offset > -32) row.scrollLeft += offset + 32;
+      }
+      showScrollEdges(row);
+    }
+  });
+  document.querySelectorAll('.sets-nav, .chips').forEach(row => {
+    rows.observe(row);
+    row.addEventListener('scroll', () => showScrollEdges(row), { passive: true });
+  });
 
   document.querySelectorAll('details.source[data-source-url]').forEach(details => {
     details.addEventListener('toggle', () => loadSource(details));

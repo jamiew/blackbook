@@ -15,6 +15,7 @@ if (root) {
   const { GmlPlayer } = await import(`${base}/gml-player.js`);
 
   const pad = root.querySelector('.recorder__pad');
+  const hint = root.querySelector('.recorder__hint');
   const stage = root.querySelector('.recorder__play');
   // The readout sits in the section head above the pad, not inside it.
   const readout = document.querySelector('[data-recorder-readout]');
@@ -78,7 +79,8 @@ if (root) {
     const label = strokes.length === 1 ? 'stroke' : 'strokes';
     readout.textContent = strokes.length
       ? `${strokes.length} ${label}  //  ${pointCount} pts  //  ${seconds.toFixed(2)}s`
-      : 'Draw here';
+      : '';
+    hint.hidden = strokes.length > 0;
     controls.forEach(control => { control.disabled = !strokes.length; });
     if (field) field.value = strokes.length ? gml() : '';
   }
@@ -93,6 +95,7 @@ if (root) {
     event.preventDefault();
     stopPlayback();
     pad.setPointerCapture(event.pointerId);
+    hint.hidden = true;
     stroke = { points: [point(event)] };
     strokes.push(stroke);
   });

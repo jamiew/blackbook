@@ -903,6 +903,18 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 .recorder__bar form { display: contents; }
 .recorder__bar :disabled { opacity: 0.45; pointer-events: none; }
 .recorder__play { pointer-events: none; }
+.recorder__hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  color: var(--dim);
+  pointer-events: none;
+}
+.recorder__hint[hidden] { display: none; }
+.recorder__hint svg { width: 128px; color: var(--line-bright); }
 
 .upload-curl {
   font-family: var(--mono);
@@ -1107,8 +1119,13 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
     gap: 6px;
     padding: 4px;
     margin: -4px -4px 8px;
-    scroll-padding-inline: 4px;
+    scroll-padding-inline: 28px;
+    mask-image: linear-gradient(to right, transparent, black var(--fade-left, 0px),
+      black calc(100% - var(--fade-right, 0px)), transparent);
   }
+  .more-left { --fade-left: 32px; }
+  .more-right { --fade-right: 32px; }
+  .sets-nav:focus-within, .chips:focus-within { mask-image: none; }
   .sets-nav__primary, .sets-nav__collections { flex: none; flex-wrap: nowrap; gap: 4px; }
   .sets-nav a { padding-inline: 10px; }
   .chips .chip { flex: none; }
