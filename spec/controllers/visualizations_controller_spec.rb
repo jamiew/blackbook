@@ -88,7 +88,7 @@ describe VisualizationsController do
         get :index, params: { per_page: 7 }
         expect(assigns(:visualizations).map(&:name)).to eq(names + [@popular.name])
         card = response.parsed_body.at_css('.tag-card')
-        expect(card.at_css('img')['src']).to eq('/images/apps/tag-ascii.webp')
+        expect(card.at_css('img')['src']).to eq('/images/apps/archive/tag-ascii.webp')
         expect(card.at_css('.tag-card__who').text).to eq('0 tags')
       end
 
@@ -121,7 +121,7 @@ describe VisualizationsController do
     end
 
     context "when an app writes a different name into its GML" do
-      it "counts those tags once and plays the newest on the detail page" do
+      it "counts those tags once and plays the newest on the card" do
         fat_tag = create(:visualization, name: 'Fat Tag Deluxe - Katsu Edition', approved_at: 1.hour.ago)
         create(:tag, application: nil, gml_application: 'Fat Tag - Katsu Edition')
         create(:tag, application: 'FAT TAG Katsu ed.', gml_application: nil)
@@ -129,9 +129,7 @@ describe VisualizationsController do
 
         get :index
         app = assigns(:visualizations).find { |v| v.id == fat_tag.id }
-        expect(app.archived_tag_count).to eq(3)
-        get :show, params: { id: fat_tag.to_param }
-        expect(assigns(:sample)).to eq(newest)
+        expect([app.archived_tag_count, assigns(:samples)[fat_tag.name]]).to eq([3, newest])
       end
     end
   end
@@ -139,6 +137,18 @@ describe VisualizationsController do
   describe "GET #show" do
     it "routes from GET /apps/:id" do
       { get: "/apps/1" }.should route_to("visualizations#show", id: "1")
+    end
+
+    it 'keeps the uploaded icon on the card and adds archive photos only on the detail page' do
+      @visualization.update!(name: 'EyeWriter', approved_at: 1.hour.ago)
+      @visualization.image.attach(io: StringIO.new('x'), filename: 'eye.png', content_type: 'image/png')
+      get :index
+      icon = response.parsed_body.at_css('.app-card__art')['src']
+      expect(icon).to include('eye.png')
+
+      get :show, params: { id: @visualization.to_param }
+      photos = response.parsed_body.css('.app-gallery img').pluck('src')
+      expect(photos).to include('/images/apps/archive/eyewriter-glasses.webp', a_string_including('eye.png'))
     end
 
     it "renders the visualization name" do

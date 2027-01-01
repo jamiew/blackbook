@@ -12,31 +12,6 @@ class Visualization < ApplicationRecord
   }.freeze
   PINNED_NAMES = PINNED_AT.sort_by(&:last).reverse.map(&:first).freeze
 
-  COVERS = {
-    'Tag ASCII' => 'tag-ascii',
-    'Fat Tag Deluxe - Katsu Edition' => 'fat-tag',
-    'Graffiti Analysis 2.0: DustTag' => 'dusttag',
-    'Webmarker' => 'webmarker',
-    'Graffiti Analysis' => 'graffiti-analysis',
-    'EyeWriter' => 'eyewriter',
-    'GML4U' => 'gml4u',
-    '000000bot' => '000000bot',
-    'canvasplayer' => 'canvasplayer',
-    'PlaceMarker' => 'placemarker',
-    'Experimental 3D renderer' => 'experimental-3d',
-    'GML->DXF Converter' => 'gml-dxf',
-    'kml2gml' => 'kml2gml',
-    'GMLImageRenderer' => 'gml-image-renderer',
-    'LASER Tag' => 'laser-tag',
-    'Vanderplayer' => 'vanderplayer',
-    'WebGML player' => 'webgml',
-    'bareb0nes' => 'bareb0nes',
-    'GMLStenciler' => 'gml-stenciler',
-    'ofxGmlUploader' => 'ofx-gml-uploader',
-    'PrintBot' => 'printbot',
-    'Random GML Theremin' => 'theremin'
-  }.freeze
-
   # Attributes the API publishes, in schema order.
   #
   # /apps/:id.json and .xml were never deliberately written: they once fell
@@ -133,11 +108,6 @@ class Visualization < ApplicationRecord
     attachable.variant :medium, resize_to_limit: [300, 300]
     attachable.variant :small,  resize_to_fill:  [100, 100]
     attachable.variant :tiny,   resize_to_fill:  [32, 32]
-  end
-
-  def cover_path
-    cover = COVERS[name]
-    "/images/apps/#{cover}.webp" if cover
   end
 
   def default_image_url(_style) = "/images/defaults/app.svg"

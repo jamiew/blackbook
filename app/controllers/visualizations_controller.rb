@@ -14,9 +14,11 @@ class VisualizationsController < ApplicationController
     return if redirect_html_alias(@visualization) { visualization_path(@visualization) }
 
     set_page_title "#{@visualization.name}, a GML application"
-    @sample = sample_tags([@visualization.name])[@visualization.name]
     respond_to do |format|
-      format.html
+      format.html do
+        @examples = tags_for_app(@visualization.name).with_attached_image.includes(:user).limit(5).to_a
+        @sample = @examples.shift
+      end
       format.json { render json: @visualization }
       format.xml { render xml: @visualization }
     end
@@ -105,7 +107,7 @@ class VisualizationsController < ApplicationController
   end
 
   def sample_app_names
-    @visualizations.reject { |app| Visualization::COVERS.key?(app.name) || app.image.attached? }.map(&:name)
+    @visualizations.reject { |app| app.image.attached? }.map(&:name)
   end
 
   # The newest tag made with each app, by name, so a card can play one. Tags
@@ -113,11 +115,12 @@ class VisualizationsController < ApplicationController
   # DustTag has tens of thousands of tags, and loading them to pick one is not
   # an option.
   def sample_tags(names)
-    names.index_with do |name|
-      tag_names = Visualization.tag_app_names(name)
-      Tag.where(application: tag_names).or(Tag.where(gml_application: tag_names))
-         .order(created_at: :desc, id: :desc).first
-    end.compact
+    names.index_with { |name| tags_for_app(name).first }.compact
+  end
+
+  def tags_for_app(name)
+    names = Visualization.tag_app_names(name)
+    Tag.where(application: names).or(Tag.where(gml_application: names)).order(created_at: :desc, id: :desc)
   end
 
   def require_owner

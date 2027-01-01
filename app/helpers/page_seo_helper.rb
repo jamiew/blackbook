@@ -16,8 +16,7 @@ module PageSeoHelper
     }.compact
   end
 
-  def app_structured_data(app)
-    image = app.cover_path || (attachment_url(app, :image, :large) if app.image.attached?)
+  def app_structured_data(app, image)
     {
       '@context' => 'https://schema.org', '@type' => 'SoftwareApplication',
       'name' => app.name, 'url' => visualization_url(app), 'applicationCategory' => 'DesignApplication',

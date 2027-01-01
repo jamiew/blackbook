@@ -22,7 +22,7 @@
 - if @visualizations.empty?
   %p.page__lede None yet.
 - else
-  .tag-grid.app-grid
+  .tag-grid
     - @visualizations.each do |app|
       %a.tag-card{ href: visualization_path(app) }
         .tag-card__frame
@@ -31,14 +31,13 @@
             %span.tag-card__id Pending
           - elsif Visualization::PINNED_AT.key?(app.name)
             %span.tag-card__id.app-grid__pick Featured
-          - if (cover = app.cover_path)
-            = image_tag cover, alt: '', class: 'app-card__art', loading: 'lazy', width: 756, height: 504
-          - elsif app.image.attached?
+          - if app.image.attached?
             = image_tag attachment_url(app, :image, :medium), alt: app.name, class: 'app-card__art', loading: 'lazy'
           - elsif (sample = @samples[app.name])
             %canvas.tag-card__canvas{ data: { preview: tag_path(sample, format: :json, preview: 1), autoplay: true }, 'aria-label' => "A tag made with #{app.name}" }
           - else
-            = image_tag app.default_image_url(:medium), alt: '', class: 'app-card__art', loading: 'lazy'
+            - photo = VisualizationsHelper::GALLERIES.dig(app.name, :images)&.keys&.first
+            = image_tag photo ? app_photo(photo) : app.default_image_url(:medium), alt: '', class: 'app-card__art', loading: 'lazy'
         .tag-card__body
           %span.tag-card__title= app.name
           %span.tag-card__app= [app.kind_name.presence, app.authors.presence].compact.join(' · ')

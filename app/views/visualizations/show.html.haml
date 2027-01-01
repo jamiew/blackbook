@@ -1,16 +1,18 @@
 - can_edit = is_owner?(@visualization) || is_admin?
 - about_app = @visualization.description.to_s.squish.presence || 'an application that reads or writes Graffiti Markup Language (GML), listed on 000000book'
 - content_for :description, "#{@visualization.name}: #{about_app}".truncate(170, separator: ' ')
-- cover = @visualization.cover_path
-- if cover
-  - content_for :og_image, cover
-  - content_for :og_image_alt, "Cover illustration for #{@visualization.name}"
-- elsif @visualization.image.attached?
-  - content_for :og_image, attachment_url(@visualization, :image, :large)
-  - content_for :og_image_alt, "#{@visualization.name}, screenshot"
+- gallery = VisualizationsHelper::GALLERIES[@visualization.name]
+- photos = gallery ? gallery[:images].map { |file, caption| [app_photo(file), caption] } : []
+- if @visualization.image.attached?
+  - photos << [attachment_url(@visualization, :image, :large), "Original submission for #{@visualization.name}"]
+- if photos.empty? && @visualization.name == 'ofxGmlUploader'
+  - photos << ['/images/apps/ofx-gml-uploader.webp', 'Illustration of an upload, not a screenshot']
+- if photos.any?
+  - content_for :og_image, photos.first.first
+  - content_for :og_image_alt, photos.first.last
 - elsif @sample
   - og_tag_card(@sample, "Tag ##{@sample.id}, made with #{@visualization.name}")
-- content_for :structured_data, json_ld(app_structured_data(@visualization))
+- content_for :structured_data, json_ld(app_structured_data(@visualization, photos.first&.first))
 - content_for :structured_data, json_ld(breadcrumb_structured_data(['Applications', visualizations_url], [@visualization.name, visualization_url(@visualization)]))
 - null = content_tag(:span, 'null', class: 'specs__value--null')
 
@@ -32,18 +34,30 @@
       - else
         = link_to 'Approve', approve_visualization_path(@visualization), method: :put, class: 'button'
 
-.app-overview
-  - if cover
-    = image_tag cover, alt: "Cover illustration for #{@visualization.name}", class: 'app-overview__cover', width: 756, height: 504
-  %div
-    - if @visualization.description.present?
-      %p.page__lede.app-description= @visualization.description
-    - if @visualization.image.attached?
-      %figure.figure
-        = image_tag attachment_url(@visualization, :image, :large), alt: @visualization.name
+- if photos.any?
+  .app-gallery
+    - photos.each do |path, caption|
+      %figure
+        = link_to path do
+          = image_tag path, alt: caption, decoding: 'async'
+        %figcaption= caption
+  - if gallery
+    %p.app-credit
+      = link_to gallery[:credit], gallery[:source]
+      - if gallery[:cc]
+        ·
+        = link_to 'CC BY-NC-SA 3.0 US', 'https://creativecommons.org/licenses/by-nc-sa/3.0/us/'
+
+- if @visualization.description.present?
+  %p.page__lede.app-description= @visualization.description
 
 - if @sample
+  .section-head
+    %h2 Made with #{@visualization.name}
   = render 'tags/player', tag: @sample, link: true
+  - if @examples.any?
+    .tag-grid
+      = render partial: 'tags/tag', collection: @examples, as: :tag
 
 .specs
   .specs__row
