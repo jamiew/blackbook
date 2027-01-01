@@ -862,9 +862,9 @@ a.strip__step:hover { background: var(--accent); border-color: var(--accent); co
 
 /* --- upload ------------------------------------------------------------- */
 
-/* The one loud item in the nav. */
-.masthead__nav a.masthead__upload { color: var(--accent); border-color: var(--accent); }
-.masthead__nav a.masthead__upload:hover { background: var(--accent); color: #000; }
+.masthead__nav a.masthead__upload { color: color-mix(in srgb, var(--accent) 30%, var(--dim)); border-color: var(--line-bright); }
+.masthead__nav a.masthead__upload:hover,
+.masthead__nav a.masthead__upload[aria-current="page"] { background: var(--surface-raised); color: var(--ink); }
 
 .upload-apps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); margin-top: 0; }
 .upload-apps + .section-head, .recorder + .section-head { margin-top: clamp(40px, 6vw, 80px); }
