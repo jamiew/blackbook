@@ -4,7 +4,7 @@
 -# A later page of a list is a page of its own, so it is its own canonical.
 - canonical = @canonical_url.presence || "#{request.base_url}#{request.path}#{"?page=#{@page.to_i}" if @page.to_i > 1}"
 - card = og_image_url || URI.join(request.base_url, '/images/social-card.jpg').to_s
-- card_alt = content_for(:og_image_alt).presence || 'A graffiti tag drawn at marker weight with its skeleton and readouts over it'
+- card_alt = content_for(:og_image_alt).presence || 'KATSU’s skull being drawn beside “Blackbook: Graffiti Markup Language Database”'
 - card_size = content_for(:og_image).blank? ? '1200x630' : content_for(:og_image_size).presence
 %head
   %meta{ charset: 'utf-8' }
@@ -34,6 +34,7 @@
   %meta{ name: 'twitter:image:alt', content: card_alt }
   %link{ rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }
   %link{ rel: 'icon', type: 'image/png', sizes: '512x512', href: '/images/icon-512.png' }
+  %link{ rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon.png' }
   %link{ rel: 'manifest', href: '/manifest.json' }
 
   %link{ rel: 'preconnect', href: 'https://fonts.googleapis.com' }
